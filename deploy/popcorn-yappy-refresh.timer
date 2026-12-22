@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh PopCorn from new HF Yappy uploads each hour
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=90
+Persistent=true
+Unit=popcorn-yappy-refresh.service
+[Install]
+WantedBy=timers.target

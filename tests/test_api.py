@@ -7,7 +7,7 @@ class Chunks(httpx.AsyncByteStream):
 
 @pytest.fixture
 def client(catalog,monkeypatch):
- monkeypatch.setattr(main,'INDEX',catalog)
+ monkeypatch.setattr(main,'INDEX',catalog);monkeypatch.setattr(main,'YAPPY',None)
  with TestClient(main.app) as c:yield c
 
 def test_api_health_and_parameter_validation(client):

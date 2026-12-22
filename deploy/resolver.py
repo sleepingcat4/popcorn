@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import quote,urlsplit,urljoin
 from urllib.request import build_opener,HTTPRedirectHandler,Request
 from urllib.error import HTTPError
+YAPPY=Path('/opt/popcorn/data/yappy/catalog.sqlite3')
 ROOT=Path('/opt/popcorn/data/index');SOCKET='/run/popcorn-resolver/resolve.sock'
 class NoRedirect(HTTPRedirectHandler):
  def redirect_request(self,*args,**kwargs):return None
@@ -28,10 +29,19 @@ class Resolver:
   db=sqlite3.connect(self.db_uri,uri=True)
   try:row=db.execute('select path from media where opaque=?',(ident,)).fetchone()
   finally:db.close()
-  if not row:raise ValueError('Unknown media')
-  path=row[0]
-  if not re.fullmatch(r'(?:photos|videos)(?:-[a-z]+)?-\d{5}/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp|gif|avif|mp4|mov|webm)',path,re.I):raise ValueError('Invalid catalog path')
-  url='https://huggingface.co/datasets/'+self.repo+'/resolve/'+self.revision+'/'+quote(path,safe='/')
+  repo=self.repo;revision=self.revision
+  if row:
+   path=row[0]
+   if not re.fullmatch(r'(?:photos|videos)(?:-[a-z]+)?-\d{5}/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp|gif|avif|mp4|mov|webm)',path,re.I):raise ValueError('Invalid catalog path')
+  else:
+   if not YAPPY.is_file():raise ValueError('Unknown media')
+   db=sqlite3.connect('file:'+str(YAPPY)+'?mode=ro',uri=True,timeout=10)
+   try:row=db.execute('select path,revision from media where opaque=?',(ident,)).fetchone()
+   finally:db.close()
+   if not row:raise ValueError('Unknown media')
+   path,revision=row;repo='teamsleeping/Yappy-100K'
+   if not re.fullmatch(r'(?:workers/[a-z][a-z0-9-]{0,40}/)?videos-\d{5}/[a-f0-9]{32}\.mp4',path) or not re.fullmatch('[a-f0-9]{40}',revision):raise ValueError('Invalid Yappy source')
+  url='https://huggingface.co/datasets/'+repo+'/resolve/'+revision+'/'+quote(path,safe='/')
   with self.fetch_slots:return self.fetch(ident,url)
  def fetch(self,ident,url):
   opener=build_opener(NoRedirect)

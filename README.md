@@ -2,7 +2,7 @@
 
 **[pop-corn.sleeping-ai.com](https://pop-corn.sleeping-ai.com/)** · An open-source image and video search engine by [Sleeping AI](https://www.sleeping-ai.com/).
 
-PopCorn indexes **200,000 images and 100,000 videos** from the public [Threads-200K dataset](https://huggingface.co/datasets/teamsleeping/Threads-200K). Search captions, creators and source categories, filter images/videos, and open media in a detail viewer. The design uses Sleeping AI's system-font stack, light canvas, blue/red/gold background gradients and ocean-blue controls and restrained cards. Vanilla HTML/CSS/JavaScript frontend; FastAPI backend.
+PopCorn combines **200,000 images and 100,000 videos** from [Threads-200K](https://huggingface.co/datasets/teamsleeping/Threads-200K) with verified uploaded videos from the **ongoing [Yappy-100K collection](https://huggingface.co/datasets/teamsleeping/Yappy-100K)**. The page shows the current Yappy count and its 100,000-video target, and offers All collections / Threads / Yappy filters. Search captions, creators and source categories, filter images/videos, and open media in a detail viewer. The design uses Sleeping AI's system-font stack, light canvas, blue/red/gold background gradients and ocean-blue controls and restrained cards. Vanilla HTML/CSS/JavaScript frontend; FastAPI backend.
 
 ## Search structure
 
@@ -75,3 +75,30 @@ The **code** is MIT licensed; see [LICENSE](LICENSE). That license does not appl
 For corrections or removal requests: **research@sleeping-ai.com**, including the original post URL or PopCorn result ID. Removed/unavailable source assets may display an unavailable state until the catalog is refreshed.
 
 Public result records omit usernames and original post URLs. This reduces direct attribution in the interface; it does not anonymize captions or media, which may contain identifying information. Original metadata remains intact in the source catalog.
+
+
+## Growing Yappy collection
+
+The completed Threads MARISA/postings/catalog files remain immutable. A separate SQLite FTS5 Yappy database is updated incrementally; it does not rebuild or replace the Threads index. Text search uses Unicode literal words and final-token prefix matching. All-collection relevance interleaves source-local ranks; recent/most-liked sorting compares the stored timestamps/counts. Empty-query browsing merges both catalogs. Yappy autocomplete uses its FTS vocabulary alongside the Threads MARISA vocabulary. Source categories are not inferred from video appearance; Yappy currently uses `general` when no normalized source category exists.
+
+The root-managed `deploy/yappy_indexer.py`:
+
+- Reads only HF metadata directories at the repository root and under known `workers/NAME/` prefixes; it does not read comment shards, backups or recovered raw state, and never contacts the Yappy website.
+- Pins the current dataset commit for each pass. Checks downloaded metadata against its Git blob/LFS digest, then checks every referenced uploaded MP4's existence, byte count and HF LFS SHA-256 against its metadata before committing the shard.
+- Commits each verified shard atomically. Missing/mismatched videos cause that shard to be deferred for a future pass. Already indexed immutable shards must retain their blob identity; unexpected replacement stops the refresh while retaining the existing index.
+- Deduplicates by Yappy source ID and exact video SHA-256. It does not claim perceptual deduplication or content deduplication across Threads and Yappy.
+- Stores only normalized caption, dimensions, duration, date, reported likes, internal ID/path/checksum/revision. Creator names, source URLs and comments are not added to the public API. Existing source text or the video itself may still identify creators.
+- Keeps one persistent incremental database; no original database is deleted. It stops before the host's free storage drops below 2 GiB.
+
+`popcorn-yappy-refresh.timer` runs about **hourly**. Its isolated `popcorn-indexer` service has a 384 MiB memory cap, 20% CPU quota, low I/O/CPU priority, and writes only its Yappy data/cache directory. The HF credential is delivered using systemd `LoadCredential`. The indexer script and its dedicated Python environment are root-owned and isolated from GitHub-controlled web releases. The public web process cannot read the credential. Initial metadata backfill is built locally and transferred; the host never stores downloaded videos.
+
+The resolver now accepts opaque IDs from exactly two fixed catalogs/repos: Threads and Yappy. Each Yappy video is streamed from the immutable HF revision verified when its shard was ingested. Newly committed rows become searchable without restarting the website. The page refreshes its progress summary every five minutes and marks delayed refreshes; already displayed result cards remain until the next search/reload.
+
+Local bootstrap (uses an existing authorized HF login):
+
+```bash
+.venv/bin/python deploy/yappy_indexer.py --root data/yappy --workers 2
+POPCORN_YAPPY_DB=data/yappy/catalog.sqlite3 .venv/bin/uvicorn app.main:app
+```
+
+Production requires an administrative apply of the reviewed root-managed indexer, isolated environment, service/timer and updated resolver templates. Ordinary UI/API code still deploys automatically on `main` pushes. Refreshing a growing dataset makes HF read requests only; it creates no HF commits or uploads and does not change collector scheduling.

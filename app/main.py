@@ -9,9 +9,9 @@ from fastapi import FastAPI,HTTPException,Query,Request
 from fastapi.responses import FileResponse,JSONResponse,Response,StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from .search import SearchIndex
+from .collection import Collection
 from .common import REPO
-ROOT=Path(__file__).resolve().parents[1];INDEX=Path(os.environ.get('POPCORN_INDEX_DIR',ROOT/'data/index'))
+ROOT=Path(__file__).resolve().parents[1];INDEX=Path(os.environ.get('POPCORN_INDEX_DIR',ROOT/'data/index'));YAPPY=Path(os.environ.get('POPCORN_YAPPY_DB',ROOT/'data/yappy/catalog.sqlite3'))
 
 def allowed_upstream(url):
  p=urlsplit(str(url));host=p.hostname or ''
@@ -28,7 +28,7 @@ def bounded_range(value,video):
  return f'bytes={start}-{end}'
 @asynccontextmanager
 async def lifespan(app):
- app.state.index=SearchIndex(INDEX);app.state.client=httpx.AsyncClient(timeout=httpx.Timeout(30,connect=10),limits=httpx.Limits(max_connections=40,max_keepalive_connections=20),follow_redirects=False)
+ app.state.index=Collection(INDEX,YAPPY);app.state.client=httpx.AsyncClient(timeout=httpx.Timeout(30,connect=10),limits=httpx.Limits(max_connections=40,max_keepalive_connections=20),follow_redirects=False)
  socket=os.environ.get('POPCORN_RESOLVER_SOCKET')
  app.state.resolver=httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=socket),timeout=30) if socket else None
  app.state.media_slots=asyncio.Semaphore(32);app.state.search_slots=asyncio.Semaphore(3)
@@ -43,21 +43,21 @@ async def headers(request,call_next):
  response.headers['Content-Security-Policy']="default-src 'self'; img-src 'self' data:; media-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
  return response
 @app.get('/api/health')
-def health(request:Request):return {'status':'ok','indexed':request.app.state.index.manifest['total']}
+def health(request:Request):return {'status':'ok','indexed':request.app.state.index.stats()['total']}
 @app.get('/api/stats')
 def stats(request:Request):return request.app.state.index.stats()
 @app.get('/api/search')
-async def search(request:Request,q:str=Query('',max_length=160),kind:Literal['all','image','video']='all',category:str=Query('',max_length=80),sort:Literal['relevance','recent','popular']='relevance',page:int=Query(0,ge=0,le=150),size:int=Query(30,ge=1,le=60)):
- async with request.app.state.search_slots:return await run_in_threadpool(request.app.state.index.search,q,kind,category,sort,page,size)
+async def search(request:Request,q:str=Query('',max_length=160),kind:Literal['all','image','video']='all',category:str=Query('',max_length=80),sort:Literal['relevance','recent','popular']='relevance',page:int=Query(0,ge=0,le=20000),size:int=Query(30,ge=1,le=60),source:Literal['all','threads','yappy']='all'):
+ async with request.app.state.search_slots:return await run_in_threadpool(request.app.state.index.search,q,kind,category,sort,page,size,source)
 @app.get('/api/suggest')
-def suggest(request:Request,q:str=Query('',min_length=2,max_length=100),kind:Literal['all','image','video']='all'):return {'suggestions':request.app.state.index.suggest(q,kind)}
+def suggest(request:Request,q:str=Query('',min_length=2,max_length=100),kind:Literal['all','image','video']='all',source:Literal['all','threads','yappy']='all'):return {'suggestions':request.app.state.index.suggest(q,kind,source)}
 @app.api_route('/media/{opaque}',methods=['GET','HEAD'])
 async def media(opaque:str,request:Request):
  if not re.fullmatch(r'[a-f0-9]{24}',opaque):raise HTTPException(404,'Media not found')
  row=await run_in_threadpool(request.app.state.index.media,opaque)
  if row is None:raise HTTPException(404,'Media not found')
  video=row['kind']=='video';method=request.method;byte_range=bounded_range(request.headers.get('range'),video) if method=='GET' else None
- revision=request.app.state.index.manifest['revision'];url=f'https://huggingface.co/datasets/{REPO}/resolve/{revision}/'+quote(row['path'],safe='/')
+ revision=row['revision'];repository=row['repository'];url=f'https://huggingface.co/datasets/{repository}/resolve/{revision}/'+quote(row['path'],safe='/')
  if not allowed_upstream(url):raise HTTPException(502,'Media unavailable')
  try:await asyncio.wait_for(request.app.state.media_slots.acquire(),timeout=3)
  except asyncio.TimeoutError:raise HTTPException(503,'Media is busy; please retry')
