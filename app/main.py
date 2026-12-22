@@ -6,11 +6,12 @@ from typing import Literal
 from urllib.parse import quote,urlsplit,urljoin
 import httpx
 from fastapi import FastAPI,HTTPException,Query,Request
-from fastapi.responses import FileResponse,JSONResponse,Response,StreamingResponse
+from fastapi.responses import FileResponse,JSONResponse,Response,StreamingResponse,HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from .collection import Collection
 from .common import REPO
+from . import seo
 ROOT=Path(__file__).resolve().parents[1];INDEX=Path(os.environ.get('POPCORN_INDEX_DIR',ROOT/'data/index'));YAPPY=Path(os.environ.get('POPCORN_YAPPY_DB',ROOT/'data/yappy/catalog.sqlite3'))
 
 def allowed_upstream(url):
@@ -39,6 +40,7 @@ app=FastAPI(title='PopCorn',docs_url=None,redoc_url=None,openapi_url=None,lifesp
 @app.middleware('http')
 async def headers(request,call_next):
  response=await call_next(request)
+ if request.url.path.startswith('/api/') or response.status_code>=400:response.headers['X-Robots-Tag']='noindex, follow'
  response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='no-referrer'
  response.headers['Content-Security-Policy']="default-src 'self'; img-src 'self' data:; media-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
  return response
@@ -108,6 +110,34 @@ async def media(opaque:str,request:Request):
   release_slot()
   if isinstance(error,HTTPException):raise
   raise HTTPException(502,'Media temporarily unavailable') from None
-@app.get('/')
-def homepage():return FileResponse(ROOT/'web/index.html')
+@app.get('/',response_class=HTMLResponse)
+def homepage(request:Request):return HTMLResponse(seo.root_page((ROOT/'web/index.html').read_text(),request.app.state.index,request.query_params))
+@app.get('/robots.txt')
+def robots():return Response('User-agent: *\nAllow: /\nSitemap: '+seo.BASE+'/sitemap.xml\n',media_type='text/plain')
+@app.get('/sitemap.xml')
+def sitemap(request:Request):return Response(seo.sitemap_index(request.app.state.index),media_type='application/xml',headers={'Cache-Control':'public, max-age=300'})
+@app.get('/sitemaps/pages.xml')
+def pages_sitemap(request:Request):return Response(seo.pages_sitemap(request.app.state.index),media_type='application/xml')
+@app.get('/sitemaps/items-{page}.xml')
+def item_sitemap(page:int,request:Request):
+ if page<1 or page>(request.app.state.index.stats()['total']+seo.SITEMAP_SIZE-1)//seo.SITEMAP_SIZE:raise HTTPException(404,'Sitemap not found')
+ ids=seo.sitemap_rows(request.app.state.index,(page-1)*seo.SITEMAP_SIZE,seo.SITEMAP_SIZE)
+ if not ids:raise HTTPException(404,'Sitemap not found')
+ return Response(seo.urlset([seo.BASE+'/view/'+ident for ident in ids]),media_type='application/xml',headers={'Cache-Control':'public, max-age=300'})
+@app.get('/browse/{slug}',response_class=HTMLResponse)
+def browse(slug:str,request:Request,page:int=Query(1,ge=1,le=20000)):
+ document=seo.browse_page(request.app.state.index,slug,page)
+ if document is None:raise HTTPException(404,'Collection page not found')
+ return HTMLResponse(document)
+@app.get('/topics/{slug}',response_class=HTMLResponse)
+def topic(slug:str,request:Request,page:int=Query(1,ge=1,le=20000)):
+ document=seo.browse_page(request.app.state.index,slug,page,topic=True)
+ if document is None:raise HTTPException(404,'Topic page not found')
+ return HTMLResponse(document)
+@app.get('/view/{opaque}',response_class=HTMLResponse)
+def view(opaque:str,request:Request):
+ if not re.fullmatch('[a-f0-9]{24}',opaque):raise HTTPException(404,'Media page not found')
+ document=seo.view_page(request.app.state.index,opaque)
+ if document is None:raise HTTPException(404,'Media page not found')
+ return HTMLResponse(document)
 app.mount('/assets',StaticFiles(directory=ROOT/'web'),name='assets')

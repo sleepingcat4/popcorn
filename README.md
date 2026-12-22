@@ -102,3 +102,14 @@ POPCORN_YAPPY_DB=data/yappy/catalog.sqlite3 .venv/bin/uvicorn app.main:app
 ```
 
 Production requires an administrative apply of the reviewed root-managed indexer, isolated environment, service/timer and updated resolver templates. Ordinary UI/API code still deploys automatically on `main` pushes. Refreshing a growing dataset makes HF read requests only; it creates no HF commits or uploads and does not change collector scheduling.
+
+
+## Crawlable pages
+
+The homepage now includes real result cards in its initial HTML, with regular `<a href>` links to stable `/view/OPAQUE_ID` pages. `/browse/images`, `/browse/videos`, `/browse/threads`, `/browse/yappy` and source-topic pages work without JavaScript and have linked, self-canonical pagination. Media pages render an actual image or prominent in-page video with a title and caption. They omit creator usernames, original-post links and upstream HF URLs.
+
+`/robots.txt` allows the public site and advertises `/sitemap.xml`. The sitemap index splits all indexed item pages into shards of at most 10,000 URLs, plus collection/topic landing pages. New Yappy rows enter the sitemaps as the index grows. Arbitrary internal search/filter URLs use `noindex,follow`; API responses have a `noindex` header but remain fetchable for JavaScript rendering. Unknown media and out-of-range pages return genuine 404s.
+
+Canonical/Open Graph metadata and truthful WebSite, CollectionPage, ItemList and image-page structured data are included. Videos use ordinary crawlable watch pages; no unique video thumbnails are invented and no unsupported VideoObject rich-result claim is made. Humans and Googlebot receive the same HTML. Crawlability does not guarantee Google indexing or a particular search appearance; Search Console submission/URL Inspection can verify Google's eventual view.
+
+The optional local BRISQUE/MobileNet quality-training pipeline and measured pilot results are documented in [quality/README.md](quality/README.md). Trained weights, source samples and score databases stay local and do not change production ranking automatically.

@@ -24,14 +24,14 @@ function openViewer(item,button){
 }
 function closeViewer(){const video=$('#viewer-media video');if(video){video.pause();video.removeAttribute('src');video.load();}$('#viewer-media').replaceChildren();if($('#viewer').open)$('#viewer').close();lastFocus?.focus();}
 function card(item){
- const article=el('article','media-card');const button=el('button','media-button');button.type='button';button.setAttribute('aria-label',(item.type==='video'?'Play video':'View image'));
+ const article=el('article','media-card');const button=el('a','media-button');button.href='/view/'+item.id;button.setAttribute('aria-label',(item.type==='video'?'Play video':'View image'));
  if(item.type==='image'){
   const image=el('img');image.loading='lazy';image.draggable=false;image.decoding='async';image.referrerPolicy='no-referrer';image.alt=item.caption?item.caption.slice(0,180):'Collection image';if(item.width&&item.height){image.width=item.width;image.height=item.height;}image.src=item.media_url;
   image.addEventListener('error',()=>{button.replaceChildren(el('span','media-unavailable','Media temporarily unavailable'));},{once:true});button.append(image);
  }else{
   const preview=el('div','video-preview'+(item.width>item.height?' landscape':''));preview.append(el('span','play-symbol','▶'));if(item.caption)preview.append(el('span','video-caption',item.caption.slice(0,160)));button.append(preview,el('span','duration',duration(item.duration)));
  }
- button.addEventListener('contextmenu',event=>event.preventDefault());button.addEventListener('click',()=>openViewer(item,button));const info=el('div','card-info');if(item.caption)info.append(el('p','card-caption',item.caption));info.append(el('span','card-tag',(item.source==='yappy'?'Yappy':'Threads')+' · '+nice(item.category)));article.append(button,info);return article;
+ button.addEventListener('contextmenu',event=>event.preventDefault());button.addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;event.preventDefault();openViewer(item,button);});const info=el('div','card-info');if(item.caption)info.append(el('p','card-caption',item.caption));info.append(el('span','card-tag',(item.source==='yappy'?'Yappy':'Threads')+' · '+nice(item.category)));article.append(button,info);return article;
 }
 async function load(reset=true){
  if(!reset&&state.busy)return;

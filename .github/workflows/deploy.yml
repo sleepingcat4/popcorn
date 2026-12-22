@@ -23,6 +23,7 @@ jobs:
       - name: Check frontend JavaScript
         run: |
           node --check web/app.js
+          node --check web/viewer.js
           node --check web/logo.js
           node --test tests/logo.test.mjs
       - name: Deploy production commit
