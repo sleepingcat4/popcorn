@@ -52,7 +52,7 @@ def test_unchanged_revision_needs_no_metadata_rescan(yappy):
  previous={'revision':'c'*40,'indexed':1,'pending_shards':0,'last_checked':1,'target':100000}
  db.execute('insert into state values(?,?)',('refresh',json.dumps(previous)));db.commit();db.close()
  api=Mock();api.dataset_info.return_value=SimpleNamespace(sha='c'*40)
- with patch('deploy.yappy_indexer.HfApi',return_value=api),patch('deploy.yappy_indexer.shards',side_effect=AssertionError('unexpected rescan')):
+ with patch('deploy.yappy_indexer.shutil.disk_usage',return_value=SimpleNamespace(free=8*1024**3)),patch('deploy.yappy_indexer.HfApi',return_value=api),patch('deploy.yappy_indexer.shards',side_effect=AssertionError('unexpected rescan')):
   result=refresh(yappy.parent,'test-only-token')
  assert result['indexed']==1 and result['last_checked']>1
  api.get_paths_info.assert_not_called()
@@ -96,3 +96,10 @@ def test_resolver_scopes_yappy_to_verified_catalog(catalog,yappy,tmp_path,monkey
  req=opener.open.call_args.args[0]
  assert req.full_url.startswith('https://huggingface.co/datasets/teamsleeping/Yappy-100K/resolve/'+('c'*40)+'/workers/primary-priority/')
  assert req.get_header('Authorization')=='Bearer test-only-token'
+
+
+def test_low_disk_preserves_existing_index_before_network(yappy):
+ with patch('deploy.yappy_indexer.shutil.disk_usage',return_value=SimpleNamespace(free=1024)),patch('deploy.yappy_indexer.HfApi',side_effect=AssertionError('unexpected network')):
+  with pytest.raises(RuntimeError,match='Disk reserve'):
+   refresh(yappy.parent,'test-only-token')
+ db=sqlite3.connect(yappy);assert db.execute('select count(*) from media').fetchone()[0]==1;db.close()
