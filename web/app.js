@@ -7,7 +7,7 @@ const nice=s=>s.replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 const number=n=>new Intl.NumberFormat().format(n);
 function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
 function syncControls(){
- $('#query').value=state.q;$('#sort').value=state.sort;
+ $('#query').value=state.q;$('#clear-query').hidden=!state.q;$('#sort').value=state.sort;
  document.querySelectorAll('[data-kind]').forEach(b=>{const on=b.dataset.kind===state.kind;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
  document.querySelectorAll('[data-category]').forEach(b=>{const on=b.dataset.category===state.category;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
  const query=new URLSearchParams();if(state.q)query.set('q',state.q);if(state.kind!=='all')query.set('type',state.kind);if(state.category)query.set('topic',state.category);if(state.sort!=='relevance')query.set('sort',state.sort);history.replaceState(null,'',location.pathname+(query.size?'?'+query:''));
@@ -41,7 +41,7 @@ async function load(reset=true){
   const response=await fetch('/api/search?'+query,{signal:controller.signal});if(!response.ok)throw new Error('Search unavailable');const data=await response.json();if(id!==state.request)return;
   if(reset)$('#results').replaceChildren();const fragment=document.createDocumentFragment();data.items.forEach(item=>fragment.append(card(item)));$('#results').append(fragment);state.more=data.has_more;
   $('#results-heading').textContent=state.q?'A moment for “'+state.q+'”.':state.category?nice(state.category)+', a little closer.':'A fresh perspective.';
-  $('#result-count').textContent=(data.limited?'Top matches · ':number(data.total)+' '+(state.kind==='video'?'videos':state.kind==='image'?'images':'moments')+' · ')+(state.q?'Matched by caption, creator or topic':stats?number(stats.total)+' indexed in the collection':'Explore the collection');$('#empty').hidden=!(reset&&data.items.length===0);$('#load-more').hidden=!state.more;
+  $('#result-count').textContent=(data.limited?'Top matches · ':number(data.total)+' '+(state.kind==='video'?'videos':state.kind==='image'?'images':'moments')+' · ')+(state.q?'Matched by caption or topic':stats?number(stats.total)+' indexed in the collection':'Explore the collection');$('#empty').hidden=!(reset&&data.items.length===0);$('#load-more').hidden=!state.more;
  }catch(error){if(error.name!=='AbortError'&&id===state.request)$('#error').hidden=false;}
  finally{if(id===state.request){state.busy=false;$('#loading').hidden=true;}}
 }
@@ -49,8 +49,9 @@ async function getSuggestions(){
  const value=$('#query').value.trim();if(value.length<2){$('#suggestions').replaceChildren();return;}
  try{const response=await fetch('/api/suggest?'+new URLSearchParams({q:value,kind:state.kind}));if(!response.ok)return;const data=await response.json();if($('#query').value.trim()!==value)return;const prefix=value.replace(/[^\s]*$/,'');$('#suggestions').replaceChildren(...data.suggestions.map(word=>{const option=el('option');option.value=prefix+word;return option;}));}catch{}
 }
-$('#search-form').addEventListener('submit',event=>{event.preventDefault();clearTimeout(timer);state.q=$('#query').value.trim();load();});
-$('#query').addEventListener('input',()=>{clearTimeout(timer);clearTimeout(suggestTimer);suggestTimer=setTimeout(getSuggestions,250);timer=setTimeout(()=>{state.q=$('#query').value.trim();load();},600);});
+$('#search-form').addEventListener('submit',event=>{event.preventDefault();clearTimeout(timer);clearTimeout(suggestTimer);state.q=$('#query').value.trim();if(window.matchMedia('(max-width: 720px)').matches)$('#query').blur();load();});
+$('#clear-query').addEventListener('click',()=>{clearTimeout(timer);clearTimeout(suggestTimer);state.q='';$('#suggestions').replaceChildren();load();$('#query').focus();});
+$('#query').addEventListener('input',event=>{$('#clear-query').hidden=!$('#query').value;clearTimeout(timer);if(event.isComposing)return;clearTimeout(suggestTimer);suggestTimer=setTimeout(getSuggestions,250);timer=setTimeout(()=>{state.q=$('#query').value.trim();load();},600);});
 document.querySelectorAll('[data-kind]').forEach(button=>button.addEventListener('click',()=>{state.kind=button.dataset.kind;load();}));
 $('#sort').addEventListener('change',()=>{state.sort=$('#sort').value;load();});
 $('#topics').addEventListener('click',event=>{const button=event.target.closest('[data-category]');if(!button)return;state.category=button.dataset.category;load();});
