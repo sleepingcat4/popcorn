@@ -17,3 +17,9 @@ def test_ranking_metrics_handle_ties():
 
 def test_threshold_abstains_without_validation_support():
     assert choose_threshold(np.array([.5]*4),np.array([0,0,0,1]))==.95
+
+def test_threshold_search_covers_confident_logits():
+    p=np.array([.97,.98,.99,.96,.965,.968]);y=np.array([1,1,1,0,0,0])
+    threshold=choose_threshold(p,y,.75)
+    assert threshold>.95
+    assert metrics(p,y,threshold)['precision']>=.75

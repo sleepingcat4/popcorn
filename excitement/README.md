@@ -47,3 +47,16 @@ licensed. Training samples and weights are excluded from public code releases. S
 Jingyuan Yang et al., *EmoSet: A Large-scale Visual Emotion Dataset with Rich
 Attributes*, ICCV 2023. [Paper](https://arxiv.org/abs/2307.07961).
 Public dataset mirror: [Woleek/EmoSet-118K](https://huggingface.co/datasets/Woleek/EmoSet-118K).
+
+## Refined pilot
+
+See [MODEL_CARD.md](MODEL_CARD.md) for both measured runs. The 98,177-parameter
+refinement passed the exploratory gate on 800 fresh test images: AUROC .834,
+precision .66, recall .262. Reproduce the refinement after preparing the first run:
+
+```sh
+quality/.venv/bin/python -m excitement.refine_data
+quality/.venv/bin/python -m excitement.train --data excitement/data/emoset-v2 --run excitement/runs/pilot-v2 --epochs 30 --initialize excitement/runs/pilot-v1/best.pt --min-precision .7
+quality/.venv/bin/python -m excitement.export --run excitement/runs/pilot-v2
+quality/.venv/bin/python -m excitement.score --model excitement/runs/pilot-v2
+```

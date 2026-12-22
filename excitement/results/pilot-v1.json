@@ -1,0 +1,83 @@
+{
+  "state": "completed",
+  "parameters": 98177,
+  "best_epoch": 47,
+  "device": "mps",
+  "seed": 29,
+  "split_sizes": {
+    "train": 2400,
+    "val": 400,
+    "test": 400
+  },
+  "training": {
+    "epochs": 50,
+    "batch_size": 32,
+    "optimizer": "AdamW",
+    "learning_rate_backbone": 0.0002,
+    "learning_rate_head": 0.002,
+    "head_warmup_epochs": 2,
+    "weight_decay": 0.003,
+    "torch": "2.16.0",
+    "loss": "0.7 supervised BCE + 0.3 training-only teacher soft BCE"
+  },
+  "threshold_selected_on_validation": 0.945,
+  "validation": {
+    "examples": 400,
+    "positives": 57,
+    "prevalence": 0.1425,
+    "auroc": 0.8091657715717866,
+    "average_precision": 0.4855090681905496,
+    "threshold": 0.945,
+    "precision": 0.6666666666666666,
+    "recall": 0.2807017543859649,
+    "balanced_accuracy": 0.6286890696128076,
+    "true_positive": 16,
+    "false_positive": 8,
+    "false_negative": 41,
+    "true_negative": 335
+  },
+  "test": {
+    "examples": 400,
+    "positives": 59,
+    "prevalence": 0.1475,
+    "auroc": 0.8129628709180377,
+    "average_precision": 0.45668682467667243,
+    "threshold": 0.945,
+    "precision": 0.5789473684210527,
+    "recall": 0.1864406779661017,
+    "balanced_accuracy": 0.5814901337044585,
+    "true_positive": 11,
+    "false_positive": 8,
+    "false_negative": 48,
+    "true_negative": 333
+  },
+  "teacher_test": {
+    "examples": 400,
+    "positives": 59,
+    "prevalence": 0.1475,
+    "auroc": 0.891048262836125,
+    "average_precision": 0.6312670704552938,
+    "threshold": 0.5,
+    "precision": 0.45977011494252873,
+    "recall": 0.6779661016949152,
+    "balanced_accuracy": 0.7700680948357275,
+    "true_positive": 40,
+    "false_positive": 47,
+    "false_negative": 19,
+    "true_negative": 294
+  },
+  "experimental_release_gate_passed": false,
+  "seconds": 137.9364001750946,
+  "checkpoint_sha256": "369a4ab8e937c3dbbba78f306c0cd5044f4c84efa6e2ddacdcb962d6c429a6d2",
+  "manifest_sha256": "0fc6681c7cbbc8a02bbd4262c22b12d82f9d441dc50ccc5b1afe7f83dc2fee1b",
+  "definition": "General visual excitement: energetic, dramatic or stimulating content; EmoSet excitement is the training proxy.",
+  "license": "Upstream EmoSet non-commercial research terms. Do not redistribute training images.",
+  "limitations": [
+    "Benchmark image-emotion labels are an imperfect proxy for visual energy/drama.",
+    "No held-out human ratings on Threads/Yappy; domain transfer unverified.",
+    "Score is a relative model index, not a calibrated probability or a person's emotional state.",
+    "Videos are sampled frames; no temporal action understanding.",
+    "Limited convenience sample, not the full benchmark."
+  ],
+  "teacher": "ImageNet MobileNetV3-small plus supervised binary head, training only; absent from deployed student."
+}
