@@ -1,0 +1,23 @@
+[Unit]
+Description=PopCorn isolated HF media URL resolver
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=popcorn-resolver
+Group=popcorn
+RuntimeDirectory=popcorn-resolver
+RuntimeDirectoryMode=0750
+LoadCredential=hf-token:/root/.cache/huggingface/token
+ExecStart=/usr/bin/python3 -I /opt/popcorn/resolver.py
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+CPUQuota=20%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictSUIDSGID=true
+UMask=0007
+[Install]
+WantedBy=multi-user.target

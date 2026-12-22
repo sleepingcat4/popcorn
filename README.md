@@ -18,7 +18,7 @@ The browser requests opaque, same-origin `/media/<id>` routes. The backend maps 
 
 The proxy strips upstream redirects, cookies and provider headers, so normal frontend JSON/media requests do not expose HF URLs or credentials. **It cannot hide the browser's own requests, prevent saving visible media, or conceal the implementation of an open-source project.** The server handles media bandwidth in transit; same-origin proxying does not provide direct-to-browser HF bandwidth offload. Public attribution links point to original Threads posts when available.
 
-The fixed catalog/path map and upstream-host allowlist prevent arbitrary URL proxying. No HF token is required or loaded for this public dataset. Nginx disables proxy disk buffering, applies connection/request limits, and caps per-request bandwidth. App-level concurrency, response-size and range limits bound resource use. CSP restricts browser resources to the same origin. No browser analytics or external frontend assets are used.
+The fixed catalog/path map and upstream-host allowlist prevent arbitrary URL proxying. This dataset is publicly listed but manually gated by HF. Production uses a separate root-managed, unprivileged Unix-socket resolver with a systemd-managed credential to obtain CDN redirects. The public web process receives only short-lived CDN URLs and never receives the HF token. The resolver accepts only opaque IDs from the fixed catalog and cannot proxy arbitrary HF endpoints. Credential files and sockets are not exposed through the website or GitHub. For a fully ungated dataset, the web process can also resolve public media anonymously without the sidecar. Nginx disables proxy disk buffering, applies connection/request limits, and caps per-request bandwidth. App-level concurrency, response-size and range limits bound resource use. CSP restricts browser resources to the same origin. No browser analytics or external frontend assets are used.
 
 ## Run locally
 
@@ -58,6 +58,8 @@ node --check web/app.js
 ```
 
 Tests cover literal/prefix search, creator/category/type filtering, pagination, SQL/URL validation, opaque public results, streaming headers, bounded video ranges, HEAD responses and blocked redirects.
+
+The root-managed resolver and host setup templates under `deploy/` are infrastructure: changing those files requires applying them administratively. Normal application, frontend and dependency changes deploy automatically from `main`.
 
 ## License and attribution
 

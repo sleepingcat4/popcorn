@@ -29,9 +29,12 @@ def bounded_range(value,video):
 @asynccontextmanager
 async def lifespan(app):
  app.state.index=SearchIndex(INDEX);app.state.client=httpx.AsyncClient(timeout=httpx.Timeout(30,connect=10),limits=httpx.Limits(max_connections=40,max_keepalive_connections=20),follow_redirects=False)
+ socket=os.environ.get('POPCORN_RESOLVER_SOCKET')
+ app.state.resolver=httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=socket),timeout=30) if socket else None
  app.state.media_slots=asyncio.Semaphore(32);app.state.search_slots=asyncio.Semaphore(3)
  yield
  await app.state.client.aclose()
+ if app.state.resolver is not None:await app.state.resolver.aclose()
 app=FastAPI(title='PopCorn',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
 @app.middleware('http')
 async def headers(request,call_next):
@@ -63,6 +66,11 @@ async def media(opaque:str,request:Request):
   nonlocal released
   if not released:request.app.state.media_slots.release();released=True
  try:
+  if request.app.state.resolver is not None:
+   resolved=await request.app.state.resolver.post('http://resolver/resolve',json={'id':opaque})
+   if resolved.status_code!=200:raise HTTPException(503,'Media temporarily unavailable')
+   url=resolved.json().get('url','')
+   if not allowed_upstream(url):raise HTTPException(502,'Media unavailable')
   upstream_headers={'User-Agent':'PopCorn/1.0','Accept-Encoding':'identity'}
   if byte_range:upstream_headers['Range']=byte_range
   for _ in range(6):
