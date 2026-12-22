@@ -1,0 +1,6 @@
+{
+  "name": "popcorn-search",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test tests/logo.test.mjs"}
+}

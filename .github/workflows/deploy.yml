@@ -21,7 +21,10 @@ jobs:
       - name: Test search and media streaming
         run: python -m pytest tests -q
       - name: Check frontend JavaScript
-        run: node --check web/app.js
+        run: |
+          node --check web/app.js
+          node --check web/logo.js
+          node --test tests/logo.test.mjs
       - name: Deploy production commit
         env:
           DEPLOY_KEY: ${{ secrets.POPCORN_DEPLOY_KEY }}

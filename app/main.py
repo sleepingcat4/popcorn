@@ -89,7 +89,7 @@ async def media(opaque:str,request:Request):
   if method=='GET' and video and byte_range and upstream.status_code!=206:raise HTTPException(502,'Byte-range playback unavailable')
   mime=mimetypes.guess_type(row['path'])[0] or ('video/mp4' if video else 'image/jpeg')
   safe_headers={k:v for k,v in upstream.headers.items() if k.lower() in ('content-length','content-range','accept-ranges','etag','last-modified')}
-  safe_headers.update({'Content-Type':mime,'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'})
+  safe_headers.update({'Content-Type':mime,'Cache-Control':'private, no-store','Content-Disposition':'inline','X-Content-Type-Options':'nosniff'})
   if method=='HEAD':
    status=upstream.status_code;await upstream.aclose();release_slot();return Response(status_code=status,headers=safe_headers)
   async def chunks():

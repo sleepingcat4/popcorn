@@ -65,3 +65,11 @@ def test_invalid_ranges_and_allowlist():
  assert main.bounded_range('bytes=-999999999',True)=='bytes=-8388608'
  assert main.allowed_upstream('https://us.aws.cdn.hf.co/file')
  for url in ('https://huggingface.co.evil.org/file','https://user:pass@huggingface.co/file','http://huggingface.co/file','https://huggingface.co:8000/file'):assert not main.allowed_upstream(url)
+
+def test_viewer_omits_external_post_links_and_uses_local_logo(client):
+ response=client.get('/');assert 'viewer-source' not in response.text;assert '/assets/logo.js' in response.text;assert 'kernel-fallback' in response.text
+
+def test_stream_headers_request_inline_no_store(client):
+ install_transport(client,lambda r:httpx.Response(200,stream=Chunks(b'image'),headers={'Content-Type':'image/jpeg'}))
+ opaque=client.get('/api/search?kind=image').json()['items'][0]['id'];response=client.get('/media/'+opaque)
+ assert response.headers['content-disposition']=='inline';assert response.headers['cache-control']=='private, no-store'

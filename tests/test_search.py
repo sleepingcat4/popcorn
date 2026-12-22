@@ -29,3 +29,8 @@ def test_valid_media_paths():
  assert valid_media_path('videos-d-00001/123.mp4')
  for p in ('../etc/passwd','photos-00000/../../secret','https://evil.com/a.jpg','photos-00000/a.svg','/photos-00000/a.jpg','photos-00000\\a.jpg'):
   assert not valid_media_path(p)
+
+def test_original_post_links_are_not_exposed_in_results(catalog):
+ index=SearchIndex(catalog)
+ for row in index.search()['items']:
+  assert 'source_url' not in row and 'path' not in row

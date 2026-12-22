@@ -16,9 +16,15 @@ This is **metadata search**, not visual or semantic image understanding. Empty c
 
 The browser requests opaque, same-origin `/media/<id>` routes. The backend maps those IDs to immutable HF dataset paths and streams public HF/CDN bytes in bounded chunks. No media file is downloaded to disk, cached on the origin, transcoded or copied into this repository. Only metadata and index files are stored on the server. Images are lazy-loaded; videos fetch bytes on opening/playback and use bounded byte-range responses for seeking. Video cards use text placeholders because the collection does not provide a complete HF-hosted thumbnail set.
 
-The proxy strips upstream redirects, cookies and provider headers, so normal frontend JSON/media requests do not expose HF URLs or credentials. **It cannot hide the browser's own requests, prevent saving visible media, or conceal the implementation of an open-source project.** The server handles media bandwidth in transit; same-origin proxying does not provide direct-to-browser HF bandwidth offload. Public attribution links point to original Threads posts when available.
+The proxy strips upstream redirects, cookies and provider headers, so normal frontend JSON/media requests do not expose HF URLs or credentials. **It cannot hide the browser's own requests, prevent saving visible media, or conceal the implementation of an open-source project.** The server handles media bandwidth in transit; same-origin proxying does not provide direct-to-browser HF bandwidth offload. Creator attribution remains visible, but original-post links and source URLs are not exposed in the public API or viewer.
 
 The fixed catalog/path map and upstream-host allowlist prevent arbitrary URL proxying. This dataset is publicly listed but manually gated by HF. Production uses a separate root-managed, unprivileged Unix-socket resolver with a systemd-managed credential to obtain CDN redirects. The public web process receives only short-lived CDN URLs and never receives the HF token. The resolver accepts only opaque IDs from the fixed catalog and cannot proxy arbitrary HF endpoints. Credential files and sockets are not exposed through the website or GitHub. For a fully ungated dataset, the web process can also resolve public media anonymously without the sidecar. Nginx disables proxy disk buffering, applies connection/request limits, and caps per-request bandwidth. App-level concurrency, response-size and range limits bound resource use. CSP restricts browser resources to the same origin. No browser analytics or external frontend assets are used.
+
+## Viewing experience and logo
+
+Media stays in PopCorn's viewer: no Threads navigation links, download buttons or original asset paths are exposed. Video controls request `nodownload`/no remote playback; picture-in-picture and native image dragging are disabled where supported. Media context menus are suppressed, previews carry a subtle display watermark, and responses request private/no-store caching and inline display. These are **casual-saving deterrents, not DRM**. A browser necessarily receives viewable bytes; users can still inspect requests, save content with other tools or take screenshots. Do not rely on these controls to enforce access rights or prevent redistribution.
+
+The logo uses self-hosted **Three.js 0.188.0**, smooth marching-cubes kernel surfaces, a toasted cavity, procedural grain/bump maps, physical materials, studio lighting and soft shadows. It renders once and on interaction/resize, pauses offscreen/background, and respects reduced-motion preferences. An illustrated fallback remains when WebGL is unavailable. Dependencies and their MIT license are under `web/vendor/`; no external model, image or JavaScript CDN is needed.
 
 ## Run locally
 
@@ -55,6 +61,7 @@ The runtime runs as an unprivileged user on loopback `127.0.0.1:18920`, behind N
 ```sh
 .venv/bin/python -m pytest tests -q
 node --check web/app.js
+node --test tests/logo.test.mjs
 ```
 
 Tests cover literal/prefix search, creator/category/type filtering, pagination, SQL/URL validation, opaque public results, streaming headers, bounded video ranges, HEAD responses and blocked redirects.
