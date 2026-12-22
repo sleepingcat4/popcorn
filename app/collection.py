@@ -3,13 +3,14 @@ import collections,itertools
 from .search import SearchIndex
 from .yappy import YappyIndex
 from .common import REPO,tokenize
+from .quality_store import QualityStore
 class Collection:
- def __init__(self,root,yappy=None):
-  self.threads=SearchIndex(root);self.yappy=YappyIndex(yappy) if yappy and yappy.is_file() else None
+ def __init__(self,root,yappy=None,quality=None):
+  self.threads=SearchIndex(root);self.yappy=YappyIndex(yappy) if yappy and yappy.is_file() else None;self.quality=QualityStore(quality) if quality and quality.is_file() else None
  def stats(self):
   base=self.threads.stats();extra=self.yappy.stats() if self.yappy else {'total':0,'counts':{},'categories':{},'last_checked':None,'target':100000,'complete':False}
   counts=dict(collections.Counter(base['counts'])+collections.Counter(extra['counts']));categories=dict(collections.Counter(base['categories'])+collections.Counter(extra['categories']))
-  return {**base,'total':base['total']+extra['total'],'counts':counts,'categories':categories,'sources':{'threads':{'total':base['total'],'complete':True},'yappy':{k:extra[k] for k in ('total','target','complete','last_checked')}},'refresh_interval_seconds':3600}
+  return {**base,'total':base['total']+extra['total'],'counts':counts,'categories':categories,'sources':{'threads':{'total':base['total'],'complete':True},'yappy':{k:extra[k] for k in ('total','target','complete','last_checked')}},'refresh_interval_seconds':3600,'quality':self.quality.stats() if self.quality else {'enabled':False}}
  def media(self,opaque):
   row=self.threads.media(opaque)
   if row:return {**dict(row),'repository':REPO,'revision':self.threads.manifest['revision']}
@@ -33,7 +34,32 @@ class Collection:
   rows=db.execute('select * from '+table+where+' order by '+order+' limit ? offset ?',(*params,size,page*size)).fetchall()
   items=[{'id':r['opaque'],'type':r['kind'],'source':r['origin'],**{k:r[k] for k in ('caption','category','width','height','duration','published','likes')},'media_url':'/media/'+r['opaque']} for r in rows]
   return {'items':items,'total':total,'limited':False,'has_more':(page+1)*size<total}
+ def quality_browse(self,kind,category,page,size,source):
+  db=self.threads.db();columns='opaque,kind,caption,category,width,height,duration,published,likes'
+  if self.yappy and not getattr(self.threads.local,'yappy_attached',False):
+   db.execute('attach database ? as yappy',('file:'+str(self.yappy.path)+'?mode=ro',));self.threads.local.yappy_attached=True
+  if not getattr(self.threads.local,'quality_attached',False):
+   db.execute('attach database ? as qualitydb',('file:'+str(self.quality.path)+'?mode=ro',));self.threads.local.quality_attached=True
+  union="select "+columns+",'threads' as origin from main.media"
+  if self.yappy:union+=" union all select "+columns+",'yappy' as origin from yappy.media"
+  conditions=[];params=[]
+  if kind!='all':conditions.append('m.kind=?');params.append(kind)
+  if category:conditions.append('m.category=?');params.append(category)
+  if source!='all':conditions.append('m.origin=?');params.append(source)
+  where=' where '+' and '.join(conditions) if conditions else '';table='('+union+') m'
+  total=db.execute('select count(*) from '+table+where,params).fetchone()[0]
+  rows=db.execute('select m.* from '+table+' left join qualitydb.quality_scores q on q.media_id=m.opaque and q.model_sha=?'+where+' order by q.score desc,m.opaque limit ? offset ?',(self.quality.model,*params,size,page*size)).fetchall()
+  items=[{'id':r['opaque'],'type':r['kind'],'source':r['origin'],**{k:r[k] for k in ('caption','category','width','height','duration','published','likes')},'media_url':'/media/'+r['opaque']} for r in rows]
+  self.quality.decorate(items)
+  return {'items':items,'total':total,'limited':False,'has_more':(page+1)*size<total}
  def search(self,query='',kind='all',category='',sort='relevance',page=0,size=30,source='all'):
+  if sort=='quality':
+   if self.quality:
+    if not tokenize(query):return self.quality_browse(kind,category,page,size,source)
+    data=self.search(query,kind,category,'relevance',0,5000,source);items=data['items'];self.quality.decorate(items)
+    items.sort(key=lambda i:(i['quality']['status']=='scored',i['quality'].get('score',-1)),reverse=True)
+    total=len(items);return {'items':items[page*size:(page+1)*size],'total':total,'limited':data['limited'] or data['total']>total,'has_more':(page+1)*size<total}
+   sort='relevance'
   if source=='threads' or not self.yappy:
    return self.threads.search(query,kind,category,sort,page,size) if source!='yappy' else {'items':[],'total':0,'limited':False,'has_more':False}
   if source=='yappy':return self.yappy.search(query,kind,category,sort,page,size)

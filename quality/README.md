@@ -12,9 +12,9 @@ This optional environment is separate from the website runtime. It reads the aut
 - Held-out BRISQUE agreement: **9.206 MAE points, 0.734 Spearman** across original and synthetic examples. Unaltered test patches alone: **10.661 MAE, 0.525 Spearman**, 53 examples.
 - Constant training-mean baseline test MAE: 15.165 points.
 
-These are **BRISQUE pseudo-label results, not human aesthetic/quality validation**. Auxiliary heads classify known synthetic blur/noise/compression/exposure alterations; they are not calibrated production defect detectors. Test compression F1 is only 0.486. Center-patch training and sampled-frame inference do not establish temporal video quality, freeze/stutter detection, or whole-image aesthetics. No live ranking rollout is enabled.
+These are **BRISQUE pseudo-label results, not human aesthetic/quality validation**. Auxiliary heads classify known synthetic blur/noise/compression/exposure alterations; they are not calibrated production defect detectors. Test compression F1 is only 0.486. Center-patch training and sampled-frame inference do not establish temporal video quality, freeze/stutter detection, or whole-image aesthetics. The model is deployed as an optional experimental quality sort on PopCorn; the default relevance sort is preserved.
 
-Local artifacts are in `quality/runs/pilot-v1/`: `best.pt`, `report.json`, `MODEL_CARD.md`, held-out predictions, exact environment versions and example scores. They are intentionally ignored by Git. Original source downloads and training patches are retained under `quality/data/pilot-v1/`.
+Local artifacts are in `quality/runs/pilot-v1/`: `best.pt`, `report.json`, `MODEL_CARD.md`, held-out predictions, exact environment versions and example scores. They are intentionally ignored by Git; the checkpoint, CPU export and model card are published at https://huggingface.co/teamsleeping/PopCorn. Original source downloads and training patches are retained under `quality/data/pilot-v1/`.
 
 ## Reproduce
 
@@ -59,3 +59,8 @@ quality/.venv/bin/python -m pytest quality/tests -q
 ```
 
 The website's normal dependencies and CI tests do not require PyTorch/OpenCV. Upstream OpenCV BRISQUE assets and TorchVision pretrained weights retain their applicable rights; the repository code license does not relicense source media or model assets.
+
+
+## CPU deployment
+
+`python -m quality.export` creates `model.onnx` and a checked preprocessing/config manifest. `quality/runtime.py` uses ONNX Runtime, NumPy, Pillow and OpenCV, with no PyTorch dependency. `quality/worker.py` consumes a bounded website-side queue and writes scores to `app.quality_store`; deployment limits and experimental-score semantics are documented in the root README. Model export and actual-image inference were compared numerically with the saved PyTorch checkpoint.

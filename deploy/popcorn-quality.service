@@ -1,0 +1,28 @@
+[Unit]
+Description=PopCorn experimental CPU quality inference worker
+After=network-online.target popcorn-resolver.service
+Requires=popcorn-resolver.service
+Wants=network-online.target
+[Service]
+User=popcorn-quality
+Group=popcorn
+WorkingDirectory=/opt/popcorn/runtime/current
+ExecStart=/opt/popcorn/quality-venv/bin/python -m quality.worker --model /opt/popcorn/quality-model/pilot-v1 --db /opt/popcorn/data/quality/catalog.sqlite3 --threads /opt/popcorn/data/index/catalog.sqlite3 --yappy /opt/popcorn/data/yappy/catalog.sqlite3
+Restart=on-failure
+RestartSec=10
+MemoryHigh=384M
+MemoryMax=512M
+CPUQuota=20%
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/popcorn/data/quality
+RestrictSUIDSGID=true
+UMask=0007
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+[Install]
+WantedBy=multi-user.target

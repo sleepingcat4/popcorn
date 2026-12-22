@@ -34,7 +34,7 @@ def root_page(template,index,params):
  query=params.get('q','')[:160];kind=params.get('type','all');source=params.get('source','all');category=params.get('topic','')[:80];sort=params.get('sort','relevance')
  if kind not in ('all','image','video'):kind='all'
  if source not in ('all','threads','yappy'):source='all'
- if sort not in ('relevance','recent','popular'):sort='relevance'
+ if sort not in ('relevance','recent','popular','quality'):sort='relevance'
  if source=='yappy':category='';kind='video' if kind=='image' else kind
  data=index.search(query,kind,category,sort,0,30,source)
  rendered=''.join(card(item) for item in data['items'])
@@ -84,6 +84,11 @@ def view_page(index,opaque):
  if row.get('duration'):facts.append(duration(row['duration']))
  if row.get('published'):facts.append(row['published'][:10])
  body=f'<article class="seo-item"><div class="seo-media">{content}<span class="viewer-watermark">PopCorn · Sleeping AI</span></div><div class="seo-item-info"><p class="eyebrow">{e(source.title())} · {e(row["kind"].upper())}</p><h1>{e(title)}</h1><p class="seo-caption">{e(caption or "No caption was included in the source metadata.")}</p><p class="facts">{e(" · ".join(facts))}</p><a class="outline-button" href="/browse/{source}">Browse the collection →</a></div></article>'
+ if index.quality:
+  q=index.quality.lookup([opaque])[opaque]
+  text='Experimental technical quality: '+str(round(q['score']))+'/100' if q['status']=='scored' else 'Technical quality has not been scored yet.'
+  block=f'<section class="seo-quality"><p id="quality-value">{e(text)}</p><p>Experimental spatial estimate, not a human rating. Video motion and aesthetics are not assessed.</p><button class="outline-button" id="quality-check" data-quality-id="{opaque}">Estimate quality</button></section>'
+  body=body.replace('</div></article>',block+'</div></article>')
  schema={'@context':'https://schema.org','@type':'WebPage','name':title,'description':description[:180],'url':BASE+path,'isPartOf':{'@id':BASE+'/#website'}}
  if row['kind']=='image':schema['primaryImageOfPage']={'@type':'ImageObject','contentUrl':BASE+media}
  # Do not invent unique video thumbnails or publish incomplete VideoObject markup.

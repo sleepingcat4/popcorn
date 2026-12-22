@@ -1,2 +1,5 @@
 'use strict';
 document.querySelectorAll('.seo-media img,.seo-media video').forEach(media=>{media.addEventListener('contextmenu',event=>event.preventDefault());media.draggable=false;if(media.tagName==='VIDEO'){media.disablePictureInPicture=true;media.disableRemotePlayback=true;}});
+
+const qualityButton=document.querySelector('#quality-check');
+if(qualityButton)qualityButton.addEventListener('click',async()=>{qualityButton.disabled=true;const text=document.querySelector('#quality-value');let attempts=0;async function check(){try{const r=await fetch('/api/quality/'+qualityButton.dataset.qualityId);if(!r.ok)throw new Error();const q=await r.json();text.textContent=q.status==='scored'?'Experimental technical quality: '+Math.round(q.score)+'/100':q.status==='failed'?'Quality unavailable':'Quality scoring is queued…';if(q.status!=='scored'&&q.status!=='failed'&&++attempts<18)setTimeout(check,10000);else qualityButton.disabled=false;}catch{text.textContent='Quality scoring is unavailable. Try again later.';qualityButton.disabled=false;}}check();});

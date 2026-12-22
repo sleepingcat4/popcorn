@@ -112,4 +112,17 @@ The homepage now includes real result cards in its initial HTML, with regular `<
 
 Canonical/Open Graph metadata and truthful WebSite, CollectionPage, ItemList and image-page structured data are included. Videos use ordinary crawlable watch pages; no unique video thumbnails are invented and no unsupported VideoObject rich-result claim is made. Humans and Googlebot receive the same HTML. Crawlability does not guarantee Google indexing or a particular search appearance; Search Console submission/URL Inspection can verify Google's eventual view.
 
-The optional local BRISQUE/MobileNet quality-training pipeline and measured pilot results are documented in [quality/README.md](quality/README.md). Trained weights, source samples and score databases stay local and do not change production ranking automatically.
+The optional local BRISQUE/MobileNet quality-training pipeline and measured pilot results are documented in [quality/README.md](quality/README.md). Source samples remain local. The trained model is released at [teamsleeping/PopCorn](https://huggingface.co/teamsleeping/PopCorn) and powers an optional experimental quality sort; default relevance ranking remains unchanged.
+
+
+## Deployed experimental quality
+
+The 929,893-parameter quality model and BRISQUE run in a separate CPU-only ONNX worker. The public web process loads no ML libraries. Model export is checked against PyTorch, including a real held-out image. The active checkpoint is `e8da70dd5389d1b17b81a9530ab73f1d1800fde5951885b15ed8fd3ccf3f7365`; its release, card and evaluation are at https://huggingface.co/teamsleeping/PopCorn.
+
+Select **Quality · experimental** to order scored items by the model's predicted inverse BRISQUE score. Unscored items remain unrated and follow scored items; they are not assigned zero or labelled low quality. For a text query, quality sorting operates within a bounded 5,000-result lexical candidate pool. Existing source/type/category filters still apply. The UI displays corpus-wide scoring coverage and identifies video estimates as sampled spatial quality, not temporal quality or aesthetic appeal. No human-review ratings or AggregateRating structured data are invented.
+
+`/api/search` queues only returned IDs, with a hard cap of 5,000 pending jobs. `/api/quality?ids=...` returns up to 60 statuses, and `/api/quality/ID` can queue a known catalog item. Item pages have an explicit scoring button; ordinary crawler requests do not start corpus-wide inference. Scores appear as the worker finishes, without restarting the website. The growing HF collections are not modified.
+
+The `popcorn-quality` service uses one CPU inference thread, a 20% CPU quota, 512 MiB memory cap, low priority, and no HF token. It resolves only known IDs through the existing private resolver. Image/video downloads are capped at 16/64 MiB respectively. Videos use three sampled frames, with up to five native-resolution patches per frame. Temporary media copies are removed after scoring; persistent output is a separate website-only SQLite score/queue store. Oversized, unavailable or invalid items remain unscored. Failures are retried at most three times with a six-hour delay. No source databases are deleted.
+
+Model artifacts and the isolated inference environment are installed administratively; normal UI/API/worker code still updates on GitHub `main` pushes. Model scores are experimental technical estimates trained from BRISQUE pseudo-labels, not established human quality or preference judgments. Default relevance ordering and the original source files are preserved.
