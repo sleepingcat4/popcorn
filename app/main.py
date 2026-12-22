@@ -1,5 +1,5 @@
 """PopCorn API and same-origin, bounded-memory media streaming. No media cache."""
-import asyncio,contextlib,mimetypes,os,re
+import asyncio,contextlib,mimetypes,os,re,sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -53,7 +53,8 @@ async def search(request:Request,q:str=Query('',max_length=160),kind:Literal['al
  async with request.app.state.search_slots:
   data=await run_in_threadpool(request.app.state.index.search,q,kind,category,sort,page,size,source)
   if request.app.state.index.quality:
-   await run_in_threadpool(request.app.state.index.quality.decorate,data['items'],True)
+   try:await run_in_threadpool(request.app.state.index.quality.decorate,data['items'],True)
+   except sqlite3.Error:await run_in_threadpool(request.app.state.index.quality.decorate,data['items'],False)
    data['quality']=request.app.state.index.quality.stats()
   return data
 @app.get('/api/suggest')

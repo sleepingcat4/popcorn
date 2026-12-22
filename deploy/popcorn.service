@@ -24,6 +24,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
+ReadWritePaths=/opt/popcorn/data/quality
 RestrictSUIDSGID=true
 UMask=0077
 [Install]
