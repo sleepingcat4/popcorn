@@ -14,7 +14,7 @@ class SearchIndex:
   return self.local.db
  def media(self,opaque):return self.db().execute('select * from media where opaque=?',(opaque,)).fetchone()
  def public(self,row):
-  return {'id':row['opaque'],'type':row['kind'],'caption':row['caption'],'author':row['author'],'category':row['category'],'width':row['width'],'height':row['height'],'duration':row['duration'],'published':row['published'],'media_url':'/media/'+row['opaque']}
+  return {'id':row['opaque'],'type':row['kind'],'caption':row['caption'],'category':row['category'],'width':row['width'],'height':row['height'],'duration':row['duration'],'published':row['published'],'media_url':'/media/'+row['opaque']}
  def stats(self):return {k:self.manifest[k] for k in ('total','counts','categories','built_at')}
  def suggest(self,query,kind='all'):
   words=tokenize(query)

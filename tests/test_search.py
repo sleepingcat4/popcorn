@@ -33,4 +33,4 @@ def test_valid_media_paths():
 def test_original_post_links_are_not_exposed_in_results(catalog):
  index=SearchIndex(catalog)
  for row in index.search()['items']:
-  assert 'source_url' not in row and 'path' not in row
+  assert 'source_url' not in row and 'path' not in row and 'author' not in row

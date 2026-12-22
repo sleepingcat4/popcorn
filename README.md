@@ -73,3 +73,5 @@ The root-managed resolver and host setup templates under `deploy/` are infrastru
 The **code** is MIT licensed; see [LICENSE](LICENSE). That license does not apply to third-party media or metadata. Images/videos remain subject to their creators' and other rights holders' applicable rights and source terms. This project is not affiliated with Threads, Meta or Hugging Face.
 
 For corrections or removal requests: **research@sleeping-ai.com**, including the original post URL or PopCorn result ID. Removed/unavailable source assets may display an unavailable state until the catalog is refreshed.
+
+Public result records omit usernames and original post URLs. This reduces direct attribution in the interface; it does not anonymize captions or media, which may contain identifying information. Original metadata remains intact in the source catalog.
