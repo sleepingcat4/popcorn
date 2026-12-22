@@ -14,22 +14,29 @@ def initialize(path,model_sha):
  with db:db.execute('insert or replace into quality_meta values(?,?)',('active_model',model_sha))
  db.close()
 class QualityStore:
- def __init__(self,path,model_sha=None):
-  self.path=Path(path)
+ def __init__(self,path,model_sha=None,timeout=2):
+  self.path=Path(path);self.timeout=timeout
   with self.db() as db:
    row=db.execute("select value from quality_meta where key='active_model'").fetchone()
   self.model=model_sha or (row[0] if row else '')
   if not re.fullmatch('[a-f0-9]{64}',self.model):raise ValueError('Missing active quality model')
  @contextlib.contextmanager
  def db(self):
-  db=sqlite3.connect(self.path,timeout=2);db.row_factory=sqlite3.Row
+  db=sqlite3.connect(self.path,timeout=self.timeout);db.row_factory=sqlite3.Row
   try:yield db
   finally:db.close()
  def queue(self,ids):
   ids=list(dict.fromkeys(i for i in ids if re.fullmatch('[a-f0-9]{24}',i)))[:60];now=time.time()
   with self.db() as db,db:
+   db.execute('BEGIN IMMEDIATE')
    pending=db.execute("select count(*) from quality_jobs where model_sha=? and state in ('queued','working')",(self.model,)).fetchone()[0]
    for ident in ids[:max(0,5000-pending)]:db.execute('insert or ignore into quality_jobs(media_id,model_sha,created,updated) values(?,?,?,?)',(ident,self.model,now,now))
+ def claim_next(self):
+  with self.db() as db,db:
+   db.execute('BEGIN IMMEDIATE')
+   job=db.execute("select * from quality_jobs where model_sha=? and state in ('queued','failed') and attempts<3 and due<=? order by created limit 1",(self.model,time.time())).fetchone()
+   if job:db.execute("update quality_jobs set state='working',attempts=attempts+1,updated=? where media_id=? and model_sha=?",(time.time(),job['media_id'],self.model))
+  return job
  def lookup(self,ids,enqueue=False):
   ids=list(dict.fromkeys(ids))
   if not ids:return {}

@@ -1,6 +1,8 @@
 import json,sqlite3,time
 from pathlib import Path
 import pytest
+from concurrent.futures import ThreadPoolExecutor
+import threading
 from fastapi.testclient import TestClient
 from app.quality_store import initialize,QualityStore
 from app.collection import Collection
@@ -32,6 +34,13 @@ def test_model_versions_and_queue_dedup(quality_db):
   with db:db.execute('insert into quality_scores values(?,?,?,?,?,?)',(ident,'b'*64,100,0,'{}',time.time()))
  assert store.lookup([ident])[ident]['status']=='queued'
  assert store.stats()['scored']==2
+def test_concurrent_claims_never_duplicate_a_job(quality_db):
+ store=QualityStore(quality_db);ident='f'*24;store.queue([ident]);barrier=threading.Barrier(2)
+ def claim():barrier.wait();return store.claim_next()
+ with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:claim(),range(2)))
+ jobs=[row for row in results if row is not None]
+ assert len(jobs)==1 and jobs[0]['media_id']==ident
+ with store.db() as db:assert db.execute('select attempts,state from quality_jobs where media_id=?',(ident,)).fetchone()[:]==(1,'working')
 def test_new_worker_scores_are_visible_without_a_restart(catalog,quality_db):
  collection=Collection(catalog,quality=quality_db);items=collection.search(sort='quality')['items'];ident=items[-1]['id']
  assert items[-1]['quality']['status']=='unscored'

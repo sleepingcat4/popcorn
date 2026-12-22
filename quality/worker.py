@@ -38,7 +38,7 @@ def frames(path,duration):
   result=subprocess.run(['ffmpeg','-v','error','-threads','1','-ss',str(float(duration)*portion),'-i',str(path),'-frames:v','1','-f','image2pipe','-vcodec','png','-threads','1','-'],capture_output=True,timeout=35,check=True)
   with Image.open(io.BytesIO(result.stdout)) as image:yield ImageOps.exif_transpose(image).convert('RGB').copy()
 def run(a):
- runtime=PopCornQuality(a.model);version=runtime.config['checkpoint_sha256'];initialize(a.db,version);store=QualityStore(a.db,version)
+ runtime=PopCornQuality(a.model);version=runtime.config['checkpoint_sha256'];initialize(a.db,version);store=QualityStore(a.db,version,timeout=30)
  excitement=None
  if bool(a.excitement_model)!=bool(a.excitement_db):raise ValueError('Both excitement model and database are required')
  if a.excitement_model:
@@ -48,14 +48,15 @@ def run(a):
   if not excitement.config['experimental_release_gate_passed']:raise ValueError('Excitement model failed release gate')
   initialize_excitement(a.excitement_db,excitement.config['checkpoint_sha256'],excitement.config['threshold_selected_on_validation'])
   with sqlite3.connect(a.excitement_db) as db:db.execute('insert or replace into excitement_meta values(?,?)',('release_enabled','true'))
- with store.db() as db,db:db.execute("update quality_jobs set state='queued',updated=? where state='working' and model_sha=?",(time.time(),version))
+ with store.db() as db,db:db.execute("update quality_jobs set state='queued',attempts=max(0,attempts-1),updated=? where state='working' and model_sha=?",(time.time(),version))
  resolver=httpx.Client(transport=httpx.HTTPTransport(uds=str(a.socket)),timeout=30);client=httpx.Client(timeout=httpx.Timeout(45,connect=10),follow_redirects=False)
  processed=0
  try:
   while True:
-   with store.db() as db,db:
-    job=db.execute("select * from quality_jobs where model_sha=? and state in ('queued','failed') and attempts<3 and due<=? order by created limit 1",(version,time.time())).fetchone()
-    if job:db.execute("update quality_jobs set state='working',attempts=attempts+1,updated=? where media_id=? and model_sha=?",(time.time(),job['media_id'],version))
+   try:job=store.claim_next()
+   except sqlite3.OperationalError as error:
+    if 'locked' not in str(error).lower():raise
+    time.sleep(1);continue
    if not job:
     if a.once:return
     time.sleep(3);continue
