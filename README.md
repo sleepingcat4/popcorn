@@ -2,7 +2,7 @@
 
 **[pop-corn.sleeping-ai.com](https://pop-corn.sleeping-ai.com/)** · An open-source image and video search engine by [Sleeping AI](https://www.sleeping-ai.com/).
 
-PopCorn indexes **200,000 images and 100,000 videos** from the public [Threads-200K dataset](https://huggingface.co/datasets/teamsleeping/Threads-200K). Search captions, creators and source categories, filter images/videos, and open media in a detail viewer. The design uses Sleeping AI's system-font stack, light canvas, blue/coral/gold gradients and restrained cards. Vanilla HTML/CSS/JavaScript frontend; FastAPI backend.
+PopCorn indexes **200,000 images and 100,000 videos** from the public [Threads-200K dataset](https://huggingface.co/datasets/teamsleeping/Threads-200K). Search captions, creators and source categories, filter images/videos, and open media in a detail viewer. The design uses Sleeping AI's system-font stack, light canvas, blue/red/gold background gradients and ocean-blue controls and restrained cards. Vanilla HTML/CSS/JavaScript frontend; FastAPI backend.
 
 ## Search structure
 
