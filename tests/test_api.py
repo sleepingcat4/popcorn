@@ -67,7 +67,7 @@ def test_invalid_ranges_and_allowlist():
  for url in ('https://huggingface.co.evil.org/file','https://user:pass@huggingface.co/file','http://huggingface.co/file','https://huggingface.co:8000/file'):assert not main.allowed_upstream(url)
 
 def test_viewer_omits_external_post_links_and_uses_local_logo(client):
- response=client.get('/');assert 'viewer-source' not in response.text;assert '/assets/popcorn-logo.png' in response.text;assert 'viewer-author' not in response.text;assert '/assets/logo.js' not in response.text
+ response=client.get('/');assert 'viewer-source' not in response.text;assert '/assets/popcorn-kernel.png' in response.text;assert 'viewer-author' not in response.text;assert '/assets/logo.js' not in response.text
 
 def test_stream_headers_request_inline_no_store(client):
  install_transport(client,lambda r:httpx.Response(200,stream=Chunks(b'image'),headers={'Content-Type':'image/jpeg'}))

@@ -24,7 +24,7 @@ The fixed catalog/path map and upstream-host allowlist prevent arbitrary URL pro
 
 Media stays in PopCorn's viewer: no Threads navigation links, download buttons or original asset paths are exposed. Video controls request `nodownload`/no remote playback; picture-in-picture and native image dragging are disabled where supported. Media context menus are suppressed, previews carry a subtle display watermark, and responses request private/no-store caching and inline display. These are **casual-saving deterrents, not DRM**. A browser necessarily receives viewable bytes; users can still inspect requests, save content with other tools or take screenshots. Do not rely on these controls to enforce access rights or prevent redistribution.
 
-The logo is a transparent, tightly cropped version of the supplied popcorn-bucket illustration, served locally as a PNG. The prior Three.js prototype remains in the source but is not loaded by the page.
+The logo is a transparent, tightly cropped version of the supplied photographic popcorn kernel, served locally as a PNG. The prior Three.js prototype remains in the source but is not loaded by the page.
 
 ## Run locally
 

@@ -4,7 +4,7 @@
 /* Supplied popcorn illustration and in-app media viewer. */
 #kernel-logo{display:inline-block;flex:0 0 auto;width:110px;height:110px;transform:none;position:relative;margin-right:-5px}#kernel-logo canvas,#kernel-logo .kernel-fallback{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#kernel-logo canvas{opacity:0;transition:opacity .35s}#kernel-logo.webgl-ready canvas{opacity:1}#kernel-logo.webgl-ready .kernel-fallback{visibility:hidden}.hero h1{gap:7px}.viewer-media{position:relative}.viewer-watermark{position:absolute;right:15px;bottom:14px;padding:5px 9px;border-radius:6px;color:#fff9;background:#25252935;font-size:10px;letter-spacing:.025em;pointer-events:none;user-select:none;backdrop-filter:blur(4px)}.media-button img,.viewer-media img,.viewer-media video{-webkit-user-drag:none;user-select:none}.viewing-label{font-size:11px;color:var(--muted);margin:18px 0}.media-button img{max-height:540px;object-fit:cover}@media(max-width:720px){#kernel-logo{width:85px;height:88px;margin-right:-5px}.hero h1{gap:2px}}@media(max-width:340px){#kernel-logo{width:63px;height:72px;margin-right:-3px}.hero h1{font-size:44px;gap:0}}
 
-#kernel-logo .bucket-logo{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #00000012);-webkit-user-drag:none;user-select:none}
+#kernel-logo .kernel-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #00000012);-webkit-user-drag:none;user-select:none}
 
 /* Search controls remain usable with touch, narrow viewports and text zoom. */
 .search-shell,.search-box,.search-toolbar,.tabs,.results-header>div{min-width:0}
@@ -35,4 +35,14 @@
  .search-box>svg{display:none}
  .search-box{padding-left:11px}
  .hero h1{font-size:clamp(38px,12vw,44px)}
+}
+
+/* Square kernel artwork scales with the title without stretching or clipping. */
+.hero h1{max-width:100%;gap:12px;flex-wrap:wrap;font-size:clamp(40px,7vw,87px)}
+.wordmark{white-space:nowrap;min-width:0}
+#kernel-logo{display:inline-block;width:clamp(64px,14vw,110px);height:auto;aspect-ratio:1;margin:0;transform:none}
+#kernel-logo .kernel-image{width:100%;height:100%;object-fit:contain;aspect-ratio:1}
+@media(max-width:720px){
+ .hero h1{font-size:clamp(40px,11vw,64px);gap:10px}
+ #kernel-logo{width:clamp(60px,18vw,80px);height:auto;margin:0}
 }
