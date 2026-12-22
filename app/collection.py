@@ -4,13 +4,15 @@ from .search import SearchIndex
 from .yappy import YappyIndex
 from .common import REPO,tokenize
 from .quality_store import QualityStore
+from .excitement_store import ExcitementStore
 class Collection:
- def __init__(self,root,yappy=None,quality=None):
+ def __init__(self,root,yappy=None,quality=None,excitement=None):
   self.threads=SearchIndex(root);self.yappy=YappyIndex(yappy) if yappy and yappy.is_file() else None;self.quality=QualityStore(quality) if quality and quality.is_file() else None
+  self.excitement=ExcitementStore(excitement) if excitement and excitement.is_file() else None
  def stats(self):
   base=self.threads.stats();extra=self.yappy.stats() if self.yappy else {'total':0,'counts':{},'categories':{},'last_checked':None,'target':100000,'complete':False}
   counts=dict(collections.Counter(base['counts'])+collections.Counter(extra['counts']));categories=dict(collections.Counter(base['categories'])+collections.Counter(extra['categories']))
-  return {**base,'total':base['total']+extra['total'],'counts':counts,'categories':categories,'sources':{'threads':{'total':base['total'],'complete':True},'yappy':{k:extra[k] for k in ('total','target','complete','last_checked')}},'refresh_interval_seconds':3600,'quality':self.quality.stats() if self.quality else {'enabled':False}}
+  return {**base,'total':base['total']+extra['total'],'counts':counts,'categories':categories,'sources':{'threads':{'total':base['total'],'complete':True},'yappy':{k:extra[k] for k in ('total','target','complete','last_checked')}},'refresh_interval_seconds':3600,'quality':self.quality.stats() if self.quality else {'enabled':False},'excitement':self.excitement.stats() if self.excitement else {'enabled':False}}
  def media(self,opaque):
   row=self.threads.media(opaque)
   if row:return {**dict(row),'repository':REPO,'revision':self.threads.manifest['revision']}
@@ -53,6 +55,8 @@ class Collection:
   self.quality.decorate(items)
   return {'items':items,'total':total,'limited':False,'has_more':(page+1)*size<total}
  def search(self,query='',kind='all',category='',sort='relevance',page=0,size=30,source='all'):
+  if category=='exciting':
+   return self.excitement.search(self,query,kind,sort,page,size,source) if self.excitement else {'items':[],'total':0,'limited':False,'has_more':False}
   if sort=='quality':
    if self.quality:
     if not tokenize(query):return self.quality_browse(kind,category,page,size,source)

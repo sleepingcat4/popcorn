@@ -39,6 +39,15 @@ def frames(path,duration):
   with Image.open(io.BytesIO(result.stdout)) as image:yield ImageOps.exif_transpose(image).convert('RGB').copy()
 def run(a):
  runtime=PopCornQuality(a.model);version=runtime.config['checkpoint_sha256'];initialize(a.db,version);store=QualityStore(a.db,version)
+ excitement=None
+ if bool(a.excitement_model)!=bool(a.excitement_db):raise ValueError('Both excitement model and database are required')
+ if a.excitement_model:
+  from excitement.runtime import ExcitementRuntime
+  from app.excitement_store import initialize as initialize_excitement
+  excitement=ExcitementRuntime(a.excitement_model)
+  if not excitement.config['experimental_release_gate_passed']:raise ValueError('Excitement model failed release gate')
+  initialize_excitement(a.excitement_db,excitement.config['checkpoint_sha256'],excitement.config['threshold_selected_on_validation'])
+  with sqlite3.connect(a.excitement_db) as db:db.execute('insert or replace into excitement_meta values(?,?)',('release_enabled','true'))
  with store.db() as db,db:db.execute("update quality_jobs set state='queued',updated=? where state='working' and model_sha=?",(time.time(),version))
  resolver=httpx.Client(transport=httpx.HTTPTransport(uds=str(a.socket)),timeout=30);client=httpx.Client(timeout=httpx.Timeout(45,connect=10),follow_redirects=False)
  processed=0
@@ -57,9 +66,20 @@ def run(a):
     response=resolver.post('http://resolver/resolve',json={'id':ident});response.raise_for_status();url=response.json()['url']
     with tempfile.TemporaryDirectory(prefix='popcorn-quality-') as temporary:
      path=Path(temporary)/('input.mp4' if video else 'input.img');download(client,url,path,(64 if video else 16)*1024**2)
-     if video:result=runtime.score(frames(path,row.get('duration')))
+     excitement_frames=[]
+     def capture(images):
+      for image in images:
+       if excitement:excitement_frames.append(ImageOps.pad(ImageOps.exif_transpose(image).convert('RGB'),(192,192),color=(124,116,104)))
+       yield image
+     if video:result=runtime.score(capture(frames(path,row.get('duration'))))
      else:
-      with Image.open(path) as image:result=runtime.score([image])
+      with Image.open(path) as image:result=runtime.score(capture([image]))
+     if excitement:
+      try:
+       excitement_result=excitement.score(excitement_frames)
+       with sqlite3.connect(a.excitement_db) as db:db.execute('insert or replace into excitement_scores values(?,?,?,?,?,?)',
+        (ident,excitement.config['checkpoint_sha256'],excitement_result['score'],int(excitement_result['exciting']),json.dumps(excitement_result),time.time()))
+      except Exception as error:print(json.dumps({'excitement_failed':ident,'reason':type(error).__name__}),flush=True)
     result['kind']=row['kind'];now=time.time()
     with store.db() as db,db:
      db.execute('insert or replace into quality_scores values(?,?,?,?,?,?)',(ident,version,result['score'],result['brisque'],json.dumps(result),now));db.execute("update quality_jobs set state='done',error=NULL,updated=? where media_id=? and model_sha=?",(now,ident,version))
@@ -74,5 +94,5 @@ def run(a):
    time.sleep(1)
  finally:resolver.close();client.close()
 def main():
- p=argparse.ArgumentParser();p.add_argument('--model',type=Path,required=True);p.add_argument('--db',type=Path,required=True);p.add_argument('--threads',type=Path,required=True);p.add_argument('--yappy',type=Path,required=True);p.add_argument('--socket',type=Path,default=Path('/run/popcorn-resolver/resolve.sock'));p.add_argument('--once',action='store_true');p.add_argument('--max-jobs',type=int);a=p.parse_args();run(a)
+ p=argparse.ArgumentParser();p.add_argument('--model',type=Path,required=True);p.add_argument('--db',type=Path,required=True);p.add_argument('--threads',type=Path,required=True);p.add_argument('--yappy',type=Path,required=True);p.add_argument('--socket',type=Path,default=Path('/run/popcorn-resolver/resolve.sock'));p.add_argument('--once',action='store_true');p.add_argument('--max-jobs',type=int);p.add_argument('--excitement-model',type=Path,default=os.environ.get('POPCORN_EXCITEMENT_MODEL'));p.add_argument('--excitement-db',type=Path,default=os.environ.get('POPCORN_EXCITEMENT_DB'));a=p.parse_args();run(a)
 if __name__=='__main__':main()

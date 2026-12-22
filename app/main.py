@@ -13,6 +13,7 @@ from .collection import Collection
 from .common import REPO
 from . import seo
 ROOT=Path(__file__).resolve().parents[1];INDEX=Path(os.environ.get('POPCORN_INDEX_DIR',ROOT/'data/index'));YAPPY=Path(os.environ.get('POPCORN_YAPPY_DB',ROOT/'data/yappy/catalog.sqlite3'));QUALITY=Path(os.environ['POPCORN_QUALITY_DB']) if os.environ.get('POPCORN_QUALITY_DB') else None
+EXCITEMENT=Path(os.environ['POPCORN_EXCITEMENT_DB']) if os.environ.get('POPCORN_EXCITEMENT_DB') else None
 
 def allowed_upstream(url):
  p=urlsplit(str(url));host=p.hostname or ''
@@ -29,7 +30,7 @@ def bounded_range(value,video):
  return f'bytes={start}-{end}'
 @asynccontextmanager
 async def lifespan(app):
- app.state.index=Collection(INDEX,YAPPY,QUALITY);app.state.client=httpx.AsyncClient(timeout=httpx.Timeout(30,connect=10),limits=httpx.Limits(max_connections=40,max_keepalive_connections=20),follow_redirects=False)
+ app.state.index=Collection(INDEX,YAPPY,QUALITY,EXCITEMENT);app.state.client=httpx.AsyncClient(timeout=httpx.Timeout(30,connect=10),limits=httpx.Limits(max_connections=40,max_keepalive_connections=20),follow_redirects=False)
  socket=os.environ.get('POPCORN_RESOLVER_SOCKET')
  app.state.resolver=httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=socket),timeout=30) if socket else None
  app.state.media_slots=asyncio.Semaphore(32);app.state.search_slots=asyncio.Semaphore(3)

@@ -125,4 +125,21 @@ Select **Quality · experimental** to order scored items by the model's predicte
 
 The `popcorn-quality` service uses one CPU inference thread, a 20% CPU quota, 512 MiB memory cap, low priority, and no HF token. It resolves only known IDs through the existing private resolver. Image/video downloads are capped at 16/64 MiB respectively. Videos use three sampled frames, with up to five native-resolution patches per frame. Temporary media copies are removed after scoring; persistent output is a separate website-only SQLite score/queue store. Oversized, unavailable or invalid items remain unscored. Failures are retried at most three times with a six-hour delay. No source databases are deleted.
 
-Model artifacts and the isolated inference environment are installed administratively; normal UI/API/worker code still updates on GitHub `main` pushes. Model scores are experimental technical estimates trained from BRISQUE pseudo-labels, not established human quality or preference judgments. Default relevance ordering and the original source files are preserved.
+Model artifacts and the isolated inference environment are installed administratively; normal UI/API code updates on GitHub `main` pushes. The long-running inference worker requires an administrative restart after worker-code changes. Model scores are experimental technical estimates trained from BRISQUE pseudo-labels, not established human quality or preference judgments. Default relevance ordering and the original source files are preserved.
+
+
+## Visual excitement experiment
+
+The optional [98,177-parameter visual excitement experiment](excitement/README.md)
+uses a separate site-only score store. Its full encoder is included in the parameter
+budget. The `Exciting · experimental` topic stays hidden unless an installed model
+passes the documented held-out gate and the sidecar enables it. Existing categories
+and HF datasets are preserved. Coverage counts distinguish analyzed media from the
+entire collection. Videos use sampled full frames, without temporal analysis.
+
+Set `POPCORN_EXCITEMENT_DB` for the web process only after preparing annotations.
+For the existing CPU quality worker, set `POPCORN_EXCITEMENT_MODEL` and
+`POPCORN_EXCITEMENT_DB` together to score both outputs during the same bounded
+download. Keep the 20% CPU / 512 MiB limits and grant write access only to the new
+sidecar directory. No extra collection process or public training-image release is
+needed. See the experiment's upstream non-commercial research terms.
