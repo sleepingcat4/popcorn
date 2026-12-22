@@ -1,0 +1,26 @@
+[Unit]
+Description=PopCorn image and video search
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=popcorn
+Group=popcorn
+WorkingDirectory=/opt/popcorn/runtime/current
+Environment=POPCORN_INDEX_DIR=/opt/popcorn/data/index
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/popcorn/runtime/current/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 18920 --workers 1 --no-access-log --no-server-header
+Restart=on-failure
+RestartSec=5
+MemoryHigh=384M
+MemoryMax=640M
+CPUQuota=80%
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictSUIDSGID=true
+UMask=0077
+[Install]
+WantedBy=multi-user.target

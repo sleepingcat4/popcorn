@@ -1,0 +1,11 @@
+.venv/
+.cache/
+data/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.pem
+
+.DS_Store
+.private/
