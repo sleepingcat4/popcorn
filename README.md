@@ -66,3 +66,7 @@ Code is [MIT licensed](LICENSE). Media, metadata and model artifacts have their
 own rights and terms. Viewing controls do not prevent saving or screenshots.
 
 For corrections or removals: **research@sleeping-ai.com**.
+
+Kwai videos join Threads and Yappy in search, with an hourly refresh of verified
+HF metadata. Media streams through the existing same-origin viewer; the web
+server stores search indexes, not a local video collection.

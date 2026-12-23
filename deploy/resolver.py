@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import quote,urlsplit,urljoin
 from urllib.request import build_opener,HTTPRedirectHandler,Request
 from urllib.error import HTTPError
+KWAI=Path('/opt/popcorn/data/kwai/catalog.sqlite3')
 YAPPY=Path('/opt/popcorn/data/yappy/catalog.sqlite3')
 ROOT=Path('/opt/popcorn/data/index');SOCKET='/run/popcorn-resolver/resolve.sock'
 class NoRedirect(HTTPRedirectHandler):
@@ -34,13 +35,17 @@ class Resolver:
    path=row[0]
    if not re.fullmatch(r'(?:photos|videos)(?:-[a-z]+)?-\d{5}/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp|gif|avif|mp4|mov|webm)',path,re.I):raise ValueError('Invalid catalog path')
   else:
-   if not YAPPY.is_file():raise ValueError('Unknown media')
-   db=sqlite3.connect('file:'+str(YAPPY)+'?mode=ro',uri=True,timeout=10)
-   try:row=db.execute('select path,revision from media where opaque=?',(ident,)).fetchone()
-   finally:db.close()
-   if not row:raise ValueError('Unknown media')
-   path,revision=row;repo='teamsleeping/Yappy-100K'
-   if not re.fullmatch(r'(?:workers/[a-z][a-z0-9-]{0,40}/)?videos-\d{5}/[a-f0-9]{32}\.mp4',path) or not re.fullmatch('[a-f0-9]{40}',revision):raise ValueError('Invalid Yappy source')
+   found=None
+   for catalog,repository,pattern in ((YAPPY,'teamsleeping/Yappy-100K',r'(?:workers/[a-z][a-z0-9-]{0,40}/)?videos-\d{5}/[a-f0-9]{32}\.mp4'),(KWAI,'teamsleeping/Kwai-100K',r'videos-\d{5}/[a-f0-9]{64}\.mp4')):
+    if not catalog.is_file():continue
+    db=sqlite3.connect('file:'+str(catalog)+'?mode=ro',uri=True,timeout=10)
+    try:row=db.execute('select path,revision from media where opaque=?',(ident,)).fetchone()
+    finally:db.close()
+    if row:
+     path,revision=row;repo=repository
+     if not re.fullmatch(pattern,path) or not re.fullmatch('[a-f0-9]{40}',revision):raise ValueError('Invalid source')
+     found=True;break
+   if not found:raise ValueError('Unknown media')
   url='https://huggingface.co/datasets/'+repo+'/resolve/'+revision+'/'+quote(path,safe='/')
   with self.fetch_slots:return self.fetch(ident,url)
  def fetch(self,ident,url):

@@ -37,11 +37,8 @@ class ExcitementStore:
         db=collection.threads.db()
         if not getattr(collection.threads.local,'excitement_attached',False):
             db.execute('attach database ? as excitementdb',('file:'+str(self.path)+'?mode=ro',));collection.threads.local.excitement_attached=True
-        if collection.yappy and not getattr(collection.threads.local,'yappy_attached',False):
-            db.execute('attach database ? as yappy',('file:'+str(collection.yappy.path)+'?mode=ro',));collection.threads.local.yappy_attached=True
         columns='opaque,kind,caption,category,width,height,duration,published,likes'
-        union='select '+columns+",'threads' as origin from main.media"
-        if collection.yappy:union+=' union all select '+columns+",'yappy' as origin from yappy.media"
+        union=collection.union(columns)
         clauses=['e.model_sha=?','e.exciting=1'];params=[self.model]
         if kind!='all':clauses.append('m.kind=?');params.append(kind)
         if source!='all':clauses.append('m.origin=?');params.append(source)

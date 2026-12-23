@@ -2,7 +2,7 @@
 import contextlib,json,sqlite3
 from .common import tokenize
 class YappyIndex:
- def __init__(self,path):self.path=path
+ def __init__(self,path,source='yappy'):self.path=path;self.source=source
  @contextlib.contextmanager
  def db(self):
   db=sqlite3.connect('file:'+str(self.path)+'?mode=ro',uri=True,timeout=10);db.row_factory=sqlite3.Row;db.execute('begin')
@@ -17,7 +17,7 @@ class YappyIndex:
    row=db.execute('select * from media where opaque=?',(opaque,)).fetchone()
    return dict(row) if row else None
  def public(self,row):
-  return {'id':row['opaque'],'type':'video','source':'yappy','caption':row['caption'],'category':row['category'],'width':row['width'],'height':row['height'],'duration':row['duration'],'published':row['published'],'likes':row['likes'],'media_url':'/media/'+row['opaque']}
+  return {'id':row['opaque'],'type':'video','source':self.source,'caption':row['caption'],'category':row['category'],'width':row['width'],'height':row['height'],'duration':row['duration'],'published':row['published'],'likes':row['likes'],'media_url':'/media/'+row['opaque']}
  def suggest(self,query,kind='all'):
   if kind=='image':return []
   words=tokenize(query)

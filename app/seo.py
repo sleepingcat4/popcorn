@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from xml.sax.saxutils import escape as xml_escape
 BASE='https://pop-corn.sleeping-ai.com'
 SITEMAP_SIZE=10000
-COLLECTIONS={'images':('Images','image','all'),'videos':('Videos','video','all'),'threads':('Threads collection','all','threads'),'yappy':('Yappy videos','video','yappy')}
+COLLECTIONS={'images':('Images','image','all'),'videos':('Videos','video','all'),'threads':('Threads collection','all','threads'),'yappy':('Yappy videos','video','yappy'),'kwai':('Kwai videos','video','kwai')}
 def e(value):return html.escape(str(value or ''),quote=True)
 def nice(value):return str(value).replace('_',' ').replace('-',' ').title()
 def topic_counts(index):
@@ -13,7 +13,7 @@ def topic_counts(index):
  return counts
 def title_for(item):
  caption=' '.join((item.get('caption') or '').split())
- return caption[:90] if caption else ('Yappy' if item.get('source')=='yappy' else 'Threads')+' '+('video' if item['type']=='video' else 'image')+' · '+item['id'][:8]
+ return caption[:90] if caption else ({'yappy':'Yappy','kwai':'Kwai'}.get(item.get('source'),'Threads'))+' '+('video' if item['type']=='video' else 'image')+' · '+item['id'][:8]
 def ld_json(value):return json.dumps(value,ensure_ascii=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
 def duration(value):
  if not value:return ''
@@ -22,7 +22,7 @@ def duration(value):
  if not math.isfinite(value) or value<=0:return ''
  seconds=round(value);return f'{seconds//60}:{seconds%60:02d}'
 def card(item):
- label=title_for(item);url='/view/'+item['id'];source='Yappy' if item.get('source')=='yappy' else 'Threads'
+ label=title_for(item);url='/view/'+item['id'];source={'yappy':'Yappy','kwai':'Kwai'}.get(item.get('source'),'Threads')
  if item['type']=='image':
   dimensions=''
   if item.get('width') and item.get('height'):dimensions=f' width="{int(item["width"])}" height="{int(item["height"])}"'
@@ -41,7 +41,7 @@ def website_schema():
 def root_page(template,index,params):
  query=params.get('q','')[:160];kind=params.get('type','all');source=params.get('source','all');category=params.get('topic','')[:80];sort=params.get('sort','relevance')
  if kind not in ('all','image','video'):kind='all'
- if source not in ('all','threads','yappy'):source='all'
+ if source not in ('all','threads','yappy','kwai'):source='all'
  if sort not in ('relevance','recent','popular','quality'):sort='relevance'
  if source=='yappy':
   category=category if category=='exciting' else '';kind='video' if kind=='image' else kind
@@ -74,8 +74,8 @@ def browse_page(index,slug,page,topic=False):
  pagination+='</nav>'
  count=f'{data["total"]:,} items'
  if category=='exciting':count+=' · Experimental visual energy/drama from sampled frames; no temporal analysis or human ratings'
- if source=='yappy':
-  yappy=index.stats()['sources']['yappy'];count+=f' · In progress toward {yappy["target"]:,} videos · Refreshes hourly' if not yappy['complete'] else ' · Collection complete'
+ if source in ('yappy','kwai'):
+  yappy=index.stats()['sources'][source];count+=f' · In progress toward {yappy["target"]:,} videos · Refreshes hourly' if not yappy['complete'] else ' · Collection complete'
  topics=''
  if not topic and source!='yappy':topics='<nav class="crawl-nav" aria-label="Source topics">'+''.join(f'<a href="/topics/{e(k)}">{e(nice(k))}</a>' for k in topic_counts(index) if k!='general' and re.fullmatch('[a-z][a-z0-9_]{0,60}',k))+'</nav>'
  body=f'<section class="seo-heading"><h1>{e(title)}</h1><p>{e(count)}</p><form class="seo-search" action="/" method="get"><label class="sr-only" for="browse-query">Search PopCorn</label><input id="browse-query" name="q" type="search" placeholder="Search captions and topics" maxlength="160" enterkeyhint="search"><button class="outline-button" type="submit">Search</button></form></section>{topics}<section class="masonry" aria-label="Media results">'+''.join(card(i) for i in data['items'])+'</section>'+pagination
@@ -84,9 +84,9 @@ def browse_page(index,slug,page,topic=False):
 def view_page(index,opaque):
  row=index.media(opaque)
  if not row:return None
- source='yappy' if row['repository']=='teamsleeping/Yappy-100K' else 'threads'
+ source={'teamsleeping/Yappy-100K':'yappy','teamsleeping/Kwai-100K':'kwai'}.get(row['repository'],'threads')
  item={**row,'id':opaque,'type':row['kind'],'source':source};title=title_for(item);media='/media/'+opaque;path='/view/'+opaque
- caption=row['caption'];description=caption or f'View this {row["kind"]} from the {"Yappy" if source=="yappy" else "Threads"} collection inside PopCorn.'
+ caption=row['caption'];description=caption or f'View this {row["kind"]} from the {source.title()} collection inside PopCorn.'
  if row['kind']=='image':content=f'<img src="{media}" alt="{e(title)}" draggable="false" decoding="async">'
  else:content=f'<video src="{media}" controls playsinline preload="none" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback>Your browser does not support video playback.</video>'
  facts=[]
@@ -104,10 +104,7 @@ def view_page(index,opaque):
  # Do not invent unique video thumbnails or publish incomplete VideoObject markup.
  return shell(title,description,path,body,schema)
 def sitemap_rows(index,offset,limit):
- db=index.threads.db();table='select opaque from main.media'
- if index.yappy:
-  if not getattr(index.threads.local,'yappy_attached',False):db.execute('attach database ? as yappy',('file:'+str(index.yappy.path)+'?mode=ro',));index.threads.local.yappy_attached=True
-  table+=' union all select opaque from yappy.media'
+ db=index.threads.db();table=index.union('opaque')
  return [r[0] for r in db.execute('select opaque from ('+table+') order by opaque limit ? offset ?',(limit,offset))]
 def sitemap_index(index):
  count=math.ceil(index.stats()['total']/SITEMAP_SIZE);urls=[BASE+'/sitemaps/pages.xml']+[BASE+f'/sitemaps/items-{n}.xml' for n in range(1,count+1)]
