@@ -34,6 +34,7 @@ def test_positive_only_versioned_and_original_categories_preserved(tmp_path,cata
     page=seo.browse_page(c,'exciting',1,topic=True)
     assert 'Experimental visual energy/drama' in page
     assert '/topics/exciting' in seo.pages_sitemap(c)
+    assert 'href="/topics/exciting"' in seo.topic_links(c)
 
 def test_quality_sort_inside_exciting_respects_both_models(tmp_path,catalog):
     excitement=store(tmp_path,catalog);quality=tmp_path/'quality.sqlite3';initialize_quality(quality,'a'*64)

@@ -22,6 +22,20 @@ def test_home_has_real_content_and_identical_bot_html(client):
  assert 'Nature forest sunset' in response.text and 'forestlover' not in response.text
  assert response.text==client.get('/',headers={'User-Agent':'Googlebot'}).text
  assert 'application/ld+json' in response.text
+ assert '/topics/nature' in links.urls and '/topics/modeling' in links.urls
+ assert 'max-image-preview:large' in response.text
+def test_public_pages_do_not_advertise_the_project_repository(client):
+ item=client.get('/api/search?size=1').json()['items'][0]['id']
+ for path in ('/','/browse/images','/browse/videos','/topics/nature','/view/'+item):
+  response=client.get(path);assert response.status_code==200
+  assert 'github.com/sleepingcat4/popcorn' not in response.text
+  assert 'Open source' not in response.text and 'Open project' not in response.text
+  assert 'href="/browse/images"' in response.text and 'href="/browse/videos"' in response.text
+  assert '<meta property="og:site_name" content="PopCorn">' in response.text
+def test_structured_data_keeps_text_without_script_injection():
+ value={'name':'A <scene> & a </script><script>caption</script>'}
+ encoded=seo.ld_json(value)
+ assert '</script>' not in encoded and json.loads(encoded)==value
 def test_robots_and_chunked_sitemaps(client):
  robots=client.get('/robots.txt');assert robots.status_code==200 and 'Allow: /' in robots.text and seo.BASE+'/sitemap.xml' in robots.text
  root=ET.fromstring(client.get('/sitemap.xml').text);ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}

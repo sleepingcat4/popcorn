@@ -32,26 +32,31 @@ def card(item):
  return f'<article class="media-card"><a class="media-button" href="{url}" aria-label="{e(label)}">{media}</a><div class="card-info">{caption}<span class="card-tag">{source} · {e(nice(item["category"]))}</span><a class="seo-detail-link" href="{url}">View {"video" if item["type"]=="video" else "image"} →</a></div></article>'
 def links():
  return '<nav class="crawl-nav" aria-label="Browse collections"><a href="/">Discover</a>'+''.join(f'<a href="/browse/{key}">{e(value[0])}</a>' for key,value in COLLECTIONS.items())+'</nav>'
+def topic_links(index):
+ counts=topic_counts(index)
+ names=sorted((name for name in counts if name!='general' and re.fullmatch('[a-z][a-z0-9_]{0,60}',name)),key=lambda name:(name!='exciting',-counts[name],name))[:10]
+ return '<nav class="crawl-nav" aria-label="Browse topics">'+''.join(f'<a href="/topics/{e(name)}">{e(nice(name))}</a>' for name in names)+'</nav>' if names else ''
 def website_schema():
- return {'@context':'https://schema.org','@type':'WebSite','@id':BASE+'/#website','url':BASE+'/','name':'PopCorn','publisher':{'@type':'Organization','name':'Sleeping AI','url':'https://www.sleeping-ai.com/'}}
+ return {'@context':'https://schema.org','@type':'WebSite','@id':BASE+'/#website','url':BASE+'/','name':'PopCorn','alternateName':'PopCorn by Sleeping AI','inLanguage':'en','publisher':{'@type':'Organization','name':'Sleeping AI','url':'https://www.sleeping-ai.com/'}}
 def root_page(template,index,params):
  query=params.get('q','')[:160];kind=params.get('type','all');source=params.get('source','all');category=params.get('topic','')[:80];sort=params.get('sort','relevance')
  if kind not in ('all','image','video'):kind='all'
  if source not in ('all','threads','yappy'):source='all'
  if sort not in ('relevance','recent','popular','quality'):sort='relevance'
- if source=='yappy':category='';kind='video' if kind=='image' else kind
+ if source=='yappy':
+  category=category if category=='exciting' else '';kind='video' if kind=='image' else kind
  data=index.search(query,kind,category,sort,0,30,source)
  rendered=''.join(card(item) for item in data['items'])
  template=template.replace('id="query" name="q"','id="query" name="q" value="'+e(query)+'"')
  result=template.replace('<div id="results" class="masonry"></div>','<div id="results" class="masonry">'+rendered+'</div>')
  result=result.replace('Getting things ready…',f'{data["total"]:,} matching items' if not data['limited'] else 'Top matching items')
- result=result.replace('<section class="results-section"',links()+'<section class="results-section"')
- if any(params.get(key) for key in ('q','type','source','topic','sort','page')):result=result.replace('content="index,follow"','content="noindex,follow"')
+ result=result.replace('<section class="results-section"',links()+topic_links(index)+'<section class="results-section"')
+ if any(params.get(key) for key in ('q','type','source','topic','sort','page')):result=result.replace('content="index,follow,max-image-preview:large"','content="noindex,follow"')
  result=result.replace('</head>','<link rel="stylesheet" href="/assets/seo.css"><script type="application/ld+json">'+ld_json(website_schema())+'</script></head>')
  result=result.replace('Enable JavaScript to search and explore the media collection.','You can browse collections and open media without JavaScript. Enable it for live search filters.')
  return result
 def shell(title,description,path,body,schema=None,noindex=False):
- return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(title)} · PopCorn · Sleeping AI</title><meta name="description" content="{e(description[:180])}"><meta name="robots" content="{'noindex' if noindex else 'index'},follow"><link rel="canonical" href="{BASE}{e(path)}"><meta property="og:title" content="{e(title)} · PopCorn"><meta property="og:description" content="{e(description[:180])}"><meta property="og:type" content="website"><meta property="og:url" content="{BASE}{e(path)}"><meta property="og:image" content="{BASE}/assets/popcorn-kernel.png"><link rel="icon" href="/assets/popcorn-kernel.png" type="image/png"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/seo.css"><script src="/assets/viewer.js" defer></script><script type="application/ld+json">{ld_json(schema or website_schema())}</script></head><body><div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div><header class="site-header"><a class="parent-brand" href="https://www.sleeping-ai.com/">Sleeping AI ↗</a><a href="https://github.com/sleepingcat4/popcorn" rel="noopener noreferrer" target="_blank">Open source ↗</a></header><main><a class="seo-brand" href="/"><img src="/assets/popcorn-kernel.png" width="64" height="64" alt=""><span>PopCorn</span></a>{links()}{body}</main><footer><span class="footer-brand">PopCorn <span>by Sleeping AI</span></span><p>In-app viewing. Captions and categories are from the source collection.</p><div><a href="mailto:research@sleeping-ai.com">Corrections &amp; removals</a></div></footer></body></html>'''
+ return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(title)} · PopCorn · Sleeping AI</title><meta name="description" content="{e(description[:180])}"><meta name="robots" content="{'noindex,follow' if noindex else 'index,follow,max-image-preview:large'}"><link rel="canonical" href="{BASE}{e(path)}"><meta property="og:title" content="{e(title)} · PopCorn"><meta property="og:description" content="{e(description[:180])}"><meta property="og:site_name" content="PopCorn"><meta property="og:type" content="website"><meta property="og:url" content="{BASE}{e(path)}"><meta property="og:image" content="{BASE}/assets/popcorn-kernel.png"><link rel="icon" href="/assets/popcorn-kernel.png" type="image/png"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/seo.css"><script src="/assets/viewer.js" defer></script><script type="application/ld+json">{ld_json(schema or website_schema())}</script></head><body><div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div><header class="site-header"><a class="parent-brand" href="https://www.sleeping-ai.com/">Sleeping AI ↗</a><nav aria-label="Collections"><a href="/browse/images">Images</a><a href="/browse/videos">Videos</a></nav></header><main><a class="seo-brand" href="/"><img src="/assets/popcorn-kernel.png" width="64" height="64" alt=""><span>PopCorn</span></a>{links()}{body}</main><footer><span class="footer-brand">PopCorn <span>by Sleeping AI</span></span><p>In-app viewing. Captions and categories are from the source collection.</p><div><a href="mailto:research@sleeping-ai.com">Corrections &amp; removals</a></div></footer></body></html>'''
 def browse_page(index,slug,page,topic=False):
  if topic:
   if not re.fullmatch('[a-z][a-z0-9_]{0,60}',slug) or slug=='general' or slug not in topic_counts(index):return None
