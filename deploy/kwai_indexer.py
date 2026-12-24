@@ -65,8 +65,7 @@ def field(value,key):return value.get(key) if isinstance(value,dict) else getatt
 def shards(api,revision):
  return sorted((x for x in api.list_repo_tree(REPO,repo_type='dataset',revision=revision,path_in_repo='metadata') if SHARD.fullmatch(x.path)),key=lambda x:x.path)
 def verify_media(api,rows,revision):
- paths=[row['path'] for row in rows]
- if len(paths)!=len(set(paths)):raise ValueError('Repeated path in shard')
+ paths=list(dict.fromkeys(row['path'] for row in rows))
  found={}
  for start in range(0,len(paths),200):
   found.update({info.path:info for info in api.get_paths_info(REPO,paths[start:start+200],repo_type='dataset',revision=revision)})

@@ -24,3 +24,12 @@ def test_kwai_federation_and_crawlable_routes(catalog,tmp_path):
 def test_kwai_content_addressed_path_required():
  row=record();row['path']='videos-00000/'+('b'*64)+'.mp4'
  with pytest.raises(ValueError):normalize(row,'c'*40)
+
+def test_multiple_source_aliases_share_verified_content():
+ from unittest.mock import Mock
+ from types import SimpleNamespace
+ from deploy.kwai_indexer import verify_media
+ r=record();alias={**r,'video_id':'987654321'}
+ api=Mock();api.get_paths_info.return_value=[SimpleNamespace(path=r['path'],size=100,lfs=SimpleNamespace(sha256=r['sha256']))]
+ verify_media(api,[r,alias],'c'*40)
+ assert len(api.get_paths_info.call_args.args[1])==1
