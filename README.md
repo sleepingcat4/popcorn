@@ -70,3 +70,8 @@ For corrections or removals: **research@sleeping-ai.com**.
 Kwai videos join Threads and Yappy in search, with an hourly refresh of verified
 HF metadata. Media streams through the existing same-origin viewer; the web
 server stores search indexes, not a local video collection.
+
+Pinterest images are searchable alongside Threads, Yappy and Kwai. Its hourly
+metadata-only refresh verifies uploaded image sizes and hashes at a pinned HF
+commit. Pinterest captions and discovery topics are indexed; media stays on HF
+and renders through PopCorn’s same-origin viewer.

@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh PopCorn from new HF Pinterest uploads each hour
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=90
+Persistent=true
+Unit=popcorn-pinterest-refresh.service
+[Install]
+WantedBy=timers.target

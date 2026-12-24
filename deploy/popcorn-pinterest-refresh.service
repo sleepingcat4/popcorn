@@ -1,0 +1,26 @@
+[Unit]
+Description=PopCorn incremental verified Pinterest metadata refresh
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=popcorn-indexer
+Group=popcorn
+LoadCredential=hf-token:/root/.cache/huggingface/token
+Environment=HF_HUB_DISABLE_PROGRESS_BARS=1
+Environment=HF_HUB_DISABLE_XET=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/flock -n /opt/popcorn/data/pinterest/update.lock /opt/popcorn/indexer-venv/bin/python -I /opt/popcorn/update_pinterest.py --root /opt/popcorn/data/pinterest --workers 2
+TimeoutStartSec=45min
+MemoryMax=384M
+CPUQuota=20%
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/popcorn/data/pinterest
+RestrictSUIDSGID=true
+UMask=0027

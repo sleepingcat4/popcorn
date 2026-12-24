@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import quote,urlsplit,urljoin
 from urllib.request import build_opener,HTTPRedirectHandler,Request
 from urllib.error import HTTPError
+PINTEREST=Path('/opt/popcorn/data/pinterest/catalog.sqlite3')
 KWAI=Path('/opt/popcorn/data/kwai/catalog.sqlite3')
 YAPPY=Path('/opt/popcorn/data/yappy/catalog.sqlite3')
 ROOT=Path('/opt/popcorn/data/index');SOCKET='/run/popcorn-resolver/resolve.sock'
@@ -36,7 +37,7 @@ class Resolver:
    if not re.fullmatch(r'(?:photos|videos)(?:-[a-z]+)?-\d{5}/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp|gif|avif|mp4|mov|webm)',path,re.I):raise ValueError('Invalid catalog path')
   else:
    found=None
-   for catalog,repository,pattern in ((YAPPY,'teamsleeping/Yappy-100K',r'(?:workers/[a-z][a-z0-9-]{0,40}/)?videos-\d{5}/[a-f0-9]{32}\.mp4'),(KWAI,'teamsleeping/Kwai-100K',r'videos-\d{5}/[a-f0-9]{64}\.mp4')):
+   for catalog,repository,pattern in ((YAPPY,'teamsleeping/Yappy-100K',r'(?:workers/[a-z][a-z0-9-]{0,40}/)?videos-\d{5}/[a-f0-9]{32}\.mp4'),(KWAI,'teamsleeping/Kwai-100K',r'videos-\d{5}/[a-f0-9]{64}\.mp4'),(PINTEREST,'teamsleeping/Pinterest-100K',r'images-\d{5}/[a-f0-9]{32}\.(?:jpg|jpeg|png|webp|avif|gif)')):
     if not catalog.is_file():continue
     db=sqlite3.connect('file:'+str(catalog)+'?mode=ro',uri=True,timeout=10)
     try:row=db.execute('select path,revision from media where opaque=?',(ident,)).fetchone()

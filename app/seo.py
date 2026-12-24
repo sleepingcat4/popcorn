@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from xml.sax.saxutils import escape as xml_escape
 BASE='https://pop-corn.sleeping-ai.com'
 SITEMAP_SIZE=10000
-COLLECTIONS={'images':('Images','image','all'),'videos':('Videos','video','all'),'threads':('Threads collection','all','threads'),'yappy':('Yappy videos','video','yappy'),'kwai':('Kwai videos','video','kwai')}
+COLLECTIONS={'images':('Images','image','all'),'videos':('Videos','video','all'),'threads':('Threads collection','all','threads'),'yappy':('Yappy videos','video','yappy'),'kwai':('Kwai videos','video','kwai'),'pinterest':('Pinterest images','image','pinterest')}
 def e(value):return html.escape(str(value or ''),quote=True)
 def nice(value):return str(value).replace('_',' ').replace('-',' ').title()
 def topic_counts(index):
@@ -13,7 +13,7 @@ def topic_counts(index):
  return counts
 def title_for(item):
  caption=' '.join((item.get('caption') or '').split())
- return caption[:90] if caption else ({'yappy':'Yappy','kwai':'Kwai'}.get(item.get('source'),'Threads'))+' '+('video' if item['type']=='video' else 'image')+' · '+item['id'][:8]
+ return caption[:90] if caption else ({'yappy':'Yappy','kwai':'Kwai','pinterest':'Pinterest'}.get(item.get('source'),'Threads'))+' '+('video' if item['type']=='video' else 'image')+' · '+item['id'][:8]
 def ld_json(value):return json.dumps(value,ensure_ascii=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
 def duration(value):
  if not value:return ''
@@ -22,7 +22,7 @@ def duration(value):
  if not math.isfinite(value) or value<=0:return ''
  seconds=round(value);return f'{seconds//60}:{seconds%60:02d}'
 def card(item):
- label=title_for(item);url='/view/'+item['id'];source={'yappy':'Yappy','kwai':'Kwai'}.get(item.get('source'),'Threads')
+ label=title_for(item);url='/view/'+item['id'];source={'yappy':'Yappy','kwai':'Kwai','pinterest':'Pinterest'}.get(item.get('source'),'Threads')
  if item['type']=='image':
   dimensions=''
   if item.get('width') and item.get('height'):dimensions=f' width="{int(item["width"])}" height="{int(item["height"])}"'
@@ -34,14 +34,14 @@ def links():
  return '<nav class="crawl-nav" aria-label="Browse collections"><a href="/">Discover</a>'+''.join(f'<a href="/browse/{key}">{e(value[0])}</a>' for key,value in COLLECTIONS.items())+'</nav>'
 def topic_links(index):
  counts=topic_counts(index)
- names=sorted((name for name in counts if name!='general' and re.fullmatch('[a-z][a-z0-9_]{0,60}',name)),key=lambda name:(name!='exciting',-counts[name],name))[:10]
+ names=sorted((name for name in counts if name!='general' and re.fullmatch('[a-z][a-z0-9_-]{0,60}',name)),key=lambda name:(name!='exciting',-counts[name],name))[:10]
  return '<nav class="crawl-nav" aria-label="Browse topics">'+''.join(f'<a href="/topics/{e(name)}">{e(nice(name))}</a>' for name in names)+'</nav>' if names else ''
 def website_schema():
  return {'@context':'https://schema.org','@type':'WebSite','@id':BASE+'/#website','url':BASE+'/','name':'PopCorn','alternateName':'PopCorn by Sleeping AI','inLanguage':'en','publisher':{'@type':'Organization','name':'Sleeping AI','url':'https://www.sleeping-ai.com/'}}
 def root_page(template,index,params):
  query=params.get('q','')[:160];kind=params.get('type','all');source=params.get('source','all');category=params.get('topic','')[:80];sort=params.get('sort','relevance')
  if kind not in ('all','image','video'):kind='all'
- if source not in ('all','threads','yappy','kwai'):source='all'
+ if source not in ('all','threads','yappy','kwai','pinterest'):source='all'
  if sort not in ('relevance','recent','popular','quality'):sort='relevance'
  if source=='yappy':
   category=category if category=='exciting' else '';kind='video' if kind=='image' else kind
@@ -59,7 +59,7 @@ def shell(title,description,path,body,schema=None,noindex=False):
  return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(title)} · PopCorn · Sleeping AI</title><meta name="description" content="{e(description[:180])}"><meta name="robots" content="{'noindex,follow' if noindex else 'index,follow,max-image-preview:large'}"><link rel="canonical" href="{BASE}{e(path)}"><meta property="og:title" content="{e(title)} · PopCorn"><meta property="og:description" content="{e(description[:180])}"><meta property="og:site_name" content="PopCorn"><meta property="og:type" content="website"><meta property="og:url" content="{BASE}{e(path)}"><meta property="og:image" content="{BASE}/assets/popcorn-kernel.png"><link rel="icon" href="/assets/popcorn-kernel.png" type="image/png"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/seo.css"><script src="/assets/viewer.js" defer></script><script type="application/ld+json">{ld_json(schema or website_schema())}</script></head><body><div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div><header class="site-header"><a class="parent-brand" href="https://www.sleeping-ai.com/">Sleeping AI ↗</a><nav aria-label="Collections"><a href="/browse/images">Images</a><a href="/browse/videos">Videos</a></nav></header><main><a class="seo-brand" href="/"><img src="/assets/popcorn-kernel.png" width="64" height="64" alt=""><span>PopCorn</span></a>{links()}{body}</main><footer><span class="footer-brand">PopCorn <span>by Sleeping AI</span></span><p>In-app viewing. Captions and categories are from the source collection.</p><div><a href="mailto:research@sleeping-ai.com">Corrections &amp; removals</a></div></footer></body></html>'''
 def browse_page(index,slug,page,topic=False):
  if topic:
-  if not re.fullmatch('[a-z][a-z0-9_]{0,60}',slug) or slug=='general' or slug not in topic_counts(index):return None
+  if not re.fullmatch('[a-z][a-z0-9_-]{0,60}',slug) or slug=='general' or slug not in topic_counts(index):return None
   title=nice(slug);kind='all';source='all';category=slug;path='/topics/'+slug
  else:
   if slug not in COLLECTIONS:return None
@@ -74,17 +74,17 @@ def browse_page(index,slug,page,topic=False):
  pagination+='</nav>'
  count=f'{data["total"]:,} items'
  if category=='exciting':count+=' · Experimental visual energy/drama from sampled frames; no temporal analysis or human ratings'
- if source in ('yappy','kwai'):
-  yappy=index.stats()['sources'][source];count+=f' · In progress toward {yappy["target"]:,} videos · Refreshes hourly' if not yappy['complete'] else ' · Collection complete'
+ if source in ('yappy','kwai','pinterest'):
+  yappy=index.stats()['sources'][source];count+=f' · In progress toward {yappy["target"]:,} {"images" if source=="pinterest" else "videos"} · Refreshes hourly' if not yappy['complete'] else ' · Collection complete'
  topics=''
- if not topic and source!='yappy':topics='<nav class="crawl-nav" aria-label="Source topics">'+''.join(f'<a href="/topics/{e(k)}">{e(nice(k))}</a>' for k in topic_counts(index) if k!='general' and re.fullmatch('[a-z][a-z0-9_]{0,60}',k))+'</nav>'
+ if not topic and source!='yappy':topics='<nav class="crawl-nav" aria-label="Source topics">'+''.join(f'<a href="/topics/{e(k)}">{e(nice(k))}</a>' for k in topic_counts(index) if k!='general' and re.fullmatch('[a-z][a-z0-9_-]{0,60}',k))+'</nav>'
  body=f'<section class="seo-heading"><h1>{e(title)}</h1><p>{e(count)}</p><form class="seo-search" action="/" method="get"><label class="sr-only" for="browse-query">Search PopCorn</label><input id="browse-query" name="q" type="search" placeholder="Search captions and topics" maxlength="160" enterkeyhint="search"><button class="outline-button" type="submit">Search</button></form></section>{topics}<section class="masonry" aria-label="Media results">'+''.join(card(i) for i in data['items'])+'</section>'+pagination
  schema={'@context':'https://schema.org','@type':'CollectionPage','name':title,'url':BASE+canonical,'isPartOf':{'@id':BASE+'/#website'},'mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':(page-1)*30+n+1,'url':BASE+'/view/'+item['id']} for n,item in enumerate(data['items'])]}}
  return shell(title+(f' · Page {page}' if page>1 else ''),f'Browse {title.lower()} on PopCorn. Search images and videos and view them inside Sleeping AI’s discovery collection.',canonical,body,schema)
 def view_page(index,opaque):
  row=index.media(opaque)
  if not row:return None
- source={'teamsleeping/Yappy-100K':'yappy','teamsleeping/Kwai-100K':'kwai'}.get(row['repository'],'threads')
+ source={'teamsleeping/Yappy-100K':'yappy','teamsleeping/Kwai-100K':'kwai','teamsleeping/Pinterest-100K':'pinterest'}.get(row['repository'],'threads')
  item={**row,'id':opaque,'type':row['kind'],'source':source};title=title_for(item);media='/media/'+opaque;path='/view/'+opaque
  caption=row['caption'];description=caption or f'View this {row["kind"]} from the {source.title()} collection inside PopCorn.'
  if row['kind']=='image':content=f'<img src="{media}" alt="{e(title)}" draggable="false" decoding="async">'
@@ -111,4 +111,4 @@ def sitemap_index(index):
  return '<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<sitemap><loc>'+xml_escape(url)+'</loc></sitemap>' for url in urls)+'</sitemapindex>'
 def urlset(urls):return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+xml_escape(url)+'</loc></url>' for url in urls)+'</urlset>'
 def pages_sitemap(index):
- return urlset([BASE+'/']+[BASE+'/browse/'+k for k in COLLECTIONS]+[BASE+'/topics/'+k for k in topic_counts(index) if k!='general' and re.fullmatch('[a-z][a-z0-9_]{0,60}',k)])
+ return urlset([BASE+'/']+[BASE+'/browse/'+k for k in COLLECTIONS]+[BASE+'/topics/'+k for k in topic_counts(index) if k!='general' and re.fullmatch('[a-z][a-z0-9_-]{0,60}',k)])
