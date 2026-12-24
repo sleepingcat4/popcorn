@@ -9,6 +9,7 @@ Group=popcorn
 WorkingDirectory=/opt/popcorn/runtime/current
 Environment=POPCORN_INDEX_DIR=/opt/popcorn/data/index
 Environment=POPCORN_YAPPY_DB=/opt/popcorn/data/yappy/catalog.sqlite3
+Environment=POPCORN_KWAI_DB=/opt/popcorn/data/kwai/catalog.sqlite3
 Environment=POPCORN_QUALITY_DB=/opt/popcorn/data/quality/catalog.sqlite3
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
