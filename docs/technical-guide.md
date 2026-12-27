@@ -2,7 +2,7 @@
 
 Commands in this guide run from the repository root.
 
-**[pop-corn.sleeping-ai.com](https://pop-corn.sleeping-ai.com/)** · An open-source image and video search engine by [Sleeping AI](https://www.sleeping-ai.com/).
+**[popcorn.sleeping-ai.com](https://popcorn.sleeping-ai.com/)** · An open-source image and video search engine by [Sleeping AI](https://www.sleeping-ai.com/).
 
 PopCorn combines **200,000 images and 100,000 videos** from [Threads-200K](https://huggingface.co/datasets/teamsleeping/Threads-200K) with verified uploaded videos from the **ongoing [Yappy-100K collection](https://huggingface.co/datasets/teamsleeping/Yappy-100K)**. The page shows the current Yappy count and its 100,000-video target, and offers All collections / Threads / Yappy filters. Search captions, creators and source categories, filter images/videos, and open media in a detail viewer. The design uses Sleeping AI's system-font stack, light canvas, blue/red/gold background gradients and ocean-blue controls and restrained cards. Vanilla HTML/CSS/JavaScript frontend; FastAPI backend.
 

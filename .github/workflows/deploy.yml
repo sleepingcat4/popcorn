@@ -39,7 +39,7 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/popcorn_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes popcorn-deploy@"$DEPLOY_HOST" "deploy $COMMIT_SHA"
       - name: Verify HTTPS website
-        run: curl --fail --retry 5 --retry-delay 3 https://pop-corn.sleeping-ai.com/api/health
+        run: curl --fail --retry 5 --retry-delay 3 https://popcorn.sleeping-ai.com/api/health
       - name: Remove deployment key
         if: always()
         run: rm -f ~/.ssh/popcorn_key

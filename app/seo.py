@@ -2,7 +2,7 @@
 import datetime,html,json,math,re
 from urllib.parse import urlencode
 from xml.sax.saxutils import escape as xml_escape
-BASE='https://pop-corn.sleeping-ai.com'
+BASE='https://popcorn.sleeping-ai.com'
 SITEMAP_SIZE=10000
 COLLECTIONS={'images':('Images','image','all'),'videos':('Videos','video','all'),'threads':('Threads collection','all','threads'),'yappy':('Yappy videos','video','yappy'),'kwai':('Kwai videos','video','kwai')}
 def e(value):return html.escape(str(value or ''),quote=True)

@@ -7,7 +7,7 @@
 <p align="center">Find your next moment.</p>
 
 <p align="center">
-  <a href="https://pop-corn.sleeping-ai.com/">Explore PopCorn</a> ·
+  <a href="https://popcorn.sleeping-ai.com/">Explore PopCorn</a> ·
   <a href="https://www.sleeping-ai.com/">Sleeping AI</a> ·
   <a href="LICENSE">MIT code</a>
 </p>
