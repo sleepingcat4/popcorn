@@ -33,7 +33,9 @@ def test_streamed_images_do_not_expose_upstream_redirect_or_headers(client):
   return httpx.Response(200,stream=Chunks(b'fake-image'),headers={'Content-Type':'image/jpeg','Link':'https://huggingface.co/private','X-Upstream':'sensitive','Set-Cookie':'token=secret'})
  install_transport(client,upstream);opaque=client.get('/api/search?kind=image').json()['items'][0]['id'];r=client.get('/media/'+opaque)
  assert r.status_code==200 and r.content==b'fake-image'
- for k in ('location','link','x-upstream','set-cookie'):assert k not in r.headers
+ assert r.headers['x-robots-tag']=='noindex, follow'
+ assert r.headers['link']=='<https://popcorn.sleeping-ai.com/view/'+opaque+'>; rel="canonical"'
+ for k in ('location','x-upstream','set-cookie'):assert k not in r.headers
  assert 'huggingface.co' not in str(r.headers) and 'signed' not in str(r.headers)
  assert not any('authorization' in r.headers for r in requests)
  assert main.app.state.media_slots._value==32

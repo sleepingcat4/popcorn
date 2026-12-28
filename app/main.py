@@ -42,7 +42,8 @@ app=FastAPI(title='PopCorn',docs_url=None,redoc_url=None,openapi_url=None,lifesp
 @app.middleware('http')
 async def headers(request,call_next):
  response=await call_next(request)
- if request.url.path.startswith('/api/') or response.status_code>=400:response.headers['X-Robots-Tag']='noindex, follow'
+ if request.url.path.startswith(('/api/','/media/')) or response.status_code>=400:response.headers['X-Robots-Tag']='noindex, follow'
+ if request.url.path.startswith('/media/') and re.fullmatch('[a-f0-9]{24}',request.url.path.rsplit('/',1)[-1]):response.headers['Link']='<'+seo.BASE+'/view/'+request.url.path.rsplit('/',1)[-1]+'>; rel="canonical"'
  response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='no-referrer'
  response.headers['Content-Security-Policy']="default-src 'self'; img-src 'self' data:; media-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
  return response
